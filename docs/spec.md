@@ -61,7 +61,7 @@ Accountable's MVP is a sales CRM for one salesperson. It runs on their own compu
 ### 2.1 Everywhere
 
 - **R1. Navigation.**
-  - A sidebar on every page links to the five sections. The current section is marked.
+  - A navigation rail down the left of every page links to the five sections. The current section is marked.
   - Every page has its own address, so refresh, the browser's back button and bookmarks all work.
   - Search, sort, page and filter are kept in the address too.
 - **R2. Tables.** The organizations, contacts and deals tables each have:
@@ -99,14 +99,19 @@ Accountable's MVP is a sales CRM for one salesperson. It runs on their own compu
 
 The landing page at `/`. All figures come from the current data and are fresh each time the page opens.
 
-- **R8. Headline figures.** Four tiles:
+- **R8. Headline figures.**
+  - **Revenue won, last 12 months:** the total and the number of deals. This is the dashboard's lead figure.
   - **Won this month:** revenue won this month, with the number of deals and last month's figure for comparison.
-  - **Open pipeline:** the total value of open deals and how many there are.
-  - **Expected revenue:** the sum of each open deal's value times its probability.
-  - **Follow-ups due:** the overdue and upcoming count, with the overdue number in Raspberry when it isn't zero.
+  - **Open pipeline:** the total value of open deals and how many there are (with R11).
+  - **Expected revenue:** the sum of each open deal's value times its probability (with R11).
+  - **Follow-ups due:** two badges at the top of the follow-ups: the overdue count, in Raspberry when it isn't zero, and the count due in the next 7 days.
 - **R9. Revenue won** (bar chart). Revenue won in each of the last 12 months, the current month included. It's grouped by close date.
 - **R10. Deals added and won** (line chart). For each of the last 12 months, the number of deals added and the number won.
-- **R11. Open pipeline by stage** (the pipeline visual). For New, Qualified, Proposal and Negotiation, it shows the total value and the expected revenue, in the stage colours. Clicking a stage opens the pipeline.
+- **R11. Open pipeline** (the pipeline visual).
+  - It shows the open deals' total value, expected revenue and count.
+  - Below them, one bar is split into New, Qualified, Proposal and Negotiation, in proportion to each stage's value. Each part shows its value, in the stage's colour.
+  - A key under the bar gives each stage's deal count and expected revenue.
+  - "View pipeline" opens the board.
 - **R12. Sales funnel.**
   - It covers deals added in the last 12 months, with one bar per stage: New, Qualified, Proposal, Negotiation and Won.
   - Each bar shows the total value of the deals that reached that stage, how many deals that is, and the percentage carried on from the stage before.
@@ -120,9 +125,10 @@ The landing page at `/`. All figures come from the current data and are fresh ea
     - the contact or deal it's on, as a link;
     - when it's due, such as "3 days overdue", "Today" or "Fri 12 Dec";
     - a Done checkbox.
+  - The first 4 overdue and the first 3 upcoming are listed. "Show 4 more overdue" and "Show 9 more" reveal the rest in place.
   - Ticking Done removes it from the list.
   - When there are none: "Nothing due in the next 7 days."
-- **R14. Recent activity.** The 12 latest entries, newest first. These are activities that have happened and stage changes, each with its record as a link. An example is "Moved Website rebuild from Proposal to Negotiation, 14:05".
+- **R14. Recent activity.** The 5 latest entries, newest first. These are activities that have happened, and stage changes. Each shows what happened, with its record as a link, and when, such as "Moved Website rebuild from Proposal to Negotiation" and "Today, 14:05".
 
 ### 2.3 Organizations
 
@@ -174,7 +180,8 @@ The landing page at `/`. All figures come from the current data and are fresh ea
   - There's one column per stage, in order: New, Qualified, Proposal, Negotiation, Won and Lost.
   - Won and Lost hold only deals whose close date is within the last 90 days, today included, or later.
 - **R22. Cards.**
-  - Each card shows the deal's name, organization, value and close date, with the late badge if it applies.
+  - Each card shows the deal's name, organization, value and close date, and the late badge if it applies.
+  - If the deal has a main contact, the card shows their initials. The contact's full name is the initials' tooltip and accessible name.
   - Clicking a card, or pressing Enter on it, opens the deal.
 - **R23. Moving.**
   - **Between columns:** dragging a card to another column moves the deal to that stage (R29) at the spot where it's dropped.
@@ -188,6 +195,7 @@ The landing page at `/`. All figures come from the current data and are fresh ea
   - **Won and Lost:** their own count and total, for the cards shown. These aren't counted in the board's figures.
 - **R25. Adding.**
   - Every column has an Add deal button. It opens the deal form at that stage.
+  - The board's header has one more Add deal button, which opens the form at New.
   - The new deal goes to the top of the column.
   - A deal whose stage changes anywhere other than the board also goes to the top of its new column.
 
@@ -520,7 +528,21 @@ All under `/api`, as JSON.
 
 ### 3.5 Visual design
 
-The brand skill (`.claude/skills/brand`) governs. This section applies it. Three mockups of the dashboard and pipeline come next, and the chosen one will be recorded here. It can change the arrangement but not the rules below.
+The brand skill (`.claude/skills/brand`) governs. This section applies it.
+
+**Chosen design: Mockup B, "Midnight rail".** It's in `docs/mockups/mockup-b.html`, with its screenshot beside it. The owner chose it on 9 Dec 2026 over A, "Clear desk", and C, "Top bar", for two reasons:
+
+- **The navigation rail:** the narrow bar of icons down the left.
+- **The Sales funnel chart:** centred bars that narrow stage by stage, each with its value inside and the percentage carried on beside it.
+
+Keep both as they are in the mockup. The design sets:
+
+- a dark Midnight navigation rail on the left;
+- a dashboard led by revenue, with the day's follow-ups and recent activity in a panel of their own on the right;
+- the open pipeline as one bar split by stage, on the dashboard and above the board;
+- pipeline columns tinted in their stage's colour.
+
+The mockup draws its charts by hand from sample data. Where it and this section differ, this section wins. For example, the mockup's secondary text is a shade lighter than `--ink-muted` below.
 
 **Tokens.** All colours, fonts, sizes, radii and shadows live as CSS custom properties in `frontend/src/styles/tokens.css`. Components use the tokens, never raw values, so dark mode can be added later in one place.
 
@@ -531,7 +553,9 @@ The brand skill (`.claude/skills/brand`) governs. This section applies it. Three
 | `--page` | `#F0F4F5` | Page background |
 | `--panel` | `#FFFFFF` | Panels, cards, dialogs, tables |
 | `--ink` | `#073B4C` Midnight | Body text and headings (12.1:1) |
-| `--ink-muted` | `#4A6B75` | Secondary text, table headings, axis labels (5.75:1, 5.19:1 on the page) |
+| `--ink-muted` | `#3F5F69` | Secondary text, table headings, axis labels (6.9:1; 6.2:1 on the page; at least 5.4:1 on every stage tint) |
+| `--rail` | `#073B4C` Midnight | Navigation rail background |
+| `--rail-ink` | `#CDD8DB` Sea Mist | Rail icons and labels (8.3:1 on Midnight). The current section's label is white (12.1:1). |
 | `--line` | `#E3EAEC` | Hairlines between table rows, inside panels only |
 | `--sea-green` | `#06D6A0` | Primary buttons (Midnight text, 6.4:1), New, charts |
 | `--sea-green-text` | `#04775A` | Sea Green as text (5.54:1) |
@@ -545,16 +569,18 @@ The brand skill (`.claude/skills/brand`) governs. This section applies it. Three
 | `--raspberry-strong` | `#C8234D` | Late and overdue text, error messages, Delete buttons with white text (5.52:1) |
 | `--sea-mist` | `#CDD8DB` | Lost, empty states, disabled controls (Midnight text, 8.3:1) |
 
-**Stage colours** are used for chips, column dots, the pipeline visual and the funnel:
+**Stage colours** are used for chips, column tints, the stage bar and the funnel. Wherever a label sits inside a stage colour, it uses the chip style, so Negotiation's parts use `--cerulean-strong` with white text.
 
-| Stage | Colour | Chip style |
-|---|---|---|
-| New | Sea Green | Midnight text |
-| Qualified | Marigold | Midnight text |
-| Proposal | Coral | Midnight text |
-| Negotiation | Cerulean | White text on `--cerulean-strong` |
-| Won | Midnight | White text |
-| Lost | Sea Mist | Midnight text |
+| Stage | Colour | Chip style | Column tint, over the page |
+|---|---|---|---|
+| New | Sea Green | Midnight text | `rgb(6 214 160 / 13%)` |
+| Qualified | Marigold | Midnight text | `rgb(255 193 69 / 20%)` |
+| Proposal | Coral | Midnight text | `rgb(247 140 107 / 16%)` |
+| Negotiation | Cerulean | White text on `--cerulean-strong` | `rgb(17 138 178 / 11%)` |
+| Won | Midnight | White text | `rgb(7 59 76 / 7%)` |
+| Lost | Sea Mist | Midnight text | `rgb(205 216 219 / 55%)` |
+
+Midnight text on every tint is at least 9.4:1.
 
 **Contact status colours:**
 
@@ -569,12 +595,12 @@ Each has Midnight text.
 **Type:**
 
 - **Instrument Sans:** all headings and body text. Page titles 28px semibold; panel titles 18px semibold; body 15px; small labels 13px.
-- **JetBrains Mono:** all numbers, so columns line up. That covers money, counts, percentages, dates in tables, and the large figures in the dashboard tiles at 32px.
-- **Instrument Serif:** used sparingly, for the dashboard's greeting line with today's date, and empty-state lines. Never for labels or figures.
+- **JetBrains Mono:** all numbers, so columns line up. That covers money, counts, percentages and dates in tables, the dashboard's lead figure at 44px, and its other headline figures at 24–28px.
+- **Instrument Serif:** used sparingly, for today's date in the dashboard's header, and empty-state lines. Never for labels or figures.
 
 **Shapes:**
 
-- Panels and cards are white with 12px rounded corners, no outline, and a soft shadow (`0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 6%)`).
+- Panels and pipeline columns have 16px rounded corners, and cards 12px. Panels and cards are white, with no outline and a soft shadow (`0 1px 2px rgb(7 59 76 / 6%), 0 4px 16px rgb(7 59 76 / 6%)`).
 - Controls have 8px corners. Chips are pills.
 - No coloured stripe down one edge of a card or panel, and no single rule across the top of the page.
 - Gradients aren't used, except perhaps a subtle one in a chart's area fill.
@@ -583,20 +609,23 @@ Each has Midnight text.
 
 **Layout:**
 
-- **Sidebar:** fixed on the left, 240px wide. It holds the Accountable wordmark and the five sections, each with a Lucide icon and label. The current one is a white pill with Midnight text.
-- **Main area:** on the page background, with a page header (title, record count, primary action) and white panels.
+- **Navigation rail:** fixed on the left, 88px wide, in `--rail`, and as tall as the window.
+  - At the top, the Accountable mark, a Sea Green rounded square, links to the dashboard. Its accessible name is "Accountable".
+  - Below it are the five sections, each a Lucide icon above an 11px label in `--rail-ink`.
+  - The current section has a Sea Green pill behind its icon, with the icon in Midnight and the label in white, semibold.
+- **Main area:** on the page background, with 28px padding, a page header (title, record count, primary action) and white panels.
 - **Width:** content up to 1440px wide.
 
 **Screens:**
 
-- **Dashboard:**
-  - the greeting and date;
-  - the four tiles;
-  - Revenue won (wide) beside Open pipeline by stage;
-  - Deals added and won beside the Sales funnel;
-  - Follow-ups beside Recent activity.
+- **Dashboard:** a header with "Dashboard" on the left and today's date on the right, then two columns.
+  - **Main column:**
+    - **Revenue panel:** the 12-month total as the lead figure, with Won this month below it, beside the Revenue won bar chart.
+    - **Open pipeline panel:** the open value, expected revenue and open deals, with "View pipeline" at the right. The stage bar (28px tall) runs below them, with the key under it.
+    - **Sales funnel** beside **Deals added and won**. The funnel's bars are centred, each with its value inside. The stage and deal count are on the left, and the percentage carried on is at the right.
+  - **"Your day" panel**, 372px wide on the right: Follow-ups with their two badges, then Recent activity.
 
-  Charts have a title, a one-line summary for screen readers, and keyboard-reachable tooltips. Chart series follow the brand order: Sea Green, then Marigold, then Coral.
+  Charts have a title, a one-line summary for screen readers, and keyboard-reachable tooltips. Chart series follow the brand order: Sea Green, then Marigold, then Coral. Every chart names its series in a legend or with labels, never by colour alone. Marigold is only 1.6:1 against white, and Coral and Marigold are hard to tell apart.
 - **Tables:**
   - one white panel holding the search box, the filter where there is one, the table and the pager;
   - 48px rows, with a hover tint;
@@ -608,9 +637,19 @@ Each has Midnight text.
   - the timeline on the right, with the Log activity panel at its top.
   - Each timeline entry shows a type icon, the description, the time, and the follow-up chip. On a contact's page, a deal label appears where it applies.
 - **Pipeline:**
-  - **Board header:** the open figures.
-  - **Columns:** six columns on a light panel each, headed by the stage dot, name, count, total and expected revenue, with "Last 90 days" under Won and Lost.
-  - **Cards:** white with a small shadow; they lift with a stronger shadow while dragged. The drop spot shows as a gap. A late card has a Raspberry "Late" badge, not a coloured edge.
+  - **Board header:** one white panel with the title, the open figures and an Add deal button. The same stage bar as the dashboard runs below them.
+  - **Columns:** six columns with 16px rounded corners, each tinted in its stage's colour.
+    - The head has the stage chip and the count, then the total value, then the expected revenue. Won and Lost say "Closed in the last 90 days" instead.
+    - An Add deal button sits under the head, in translucent white.
+  - **Cards:** white with a small shadow. Each card shows:
+    - the name and organization;
+    - a "12 days late" badge in `--raspberry-strong` when the deal is late;
+    - the value;
+    - the main contact's initials in a circle;
+    - the close date with a calendar icon, in `--raspberry-strong` when late.
+
+    There are no coloured edges.
+  - **Dragging:** the card tilts slightly and lifts with a stronger shadow. The drop spot shows as a darker gap in the column.
 - **Dialogs:** 560px wide, with the title, fields in one column, and Cancel and Save at the bottom right. Delete dialogs use a `--raspberry-strong` Delete button.
 
 ### 3.6 Words
@@ -724,4 +763,4 @@ The tests set these to their own temporary database and their own ports.
 
 ### 3.9 Done means
 
-Every success criterion in `docs/intent.md` is met, and all three test suites pass under `npm test`. `docs/STATUS.md` has the install and run steps. Someone has used the app end to end in Chrome, the way a salesperson would, and checked each screen by eye.
+Every success criterion in `docs/intent.md` is met, and all three test suites pass under `npm test`. The dashboard and pipeline follow the chosen mockup's layout. `docs/STATUS.md` has the install and run steps. Someone has used the app end to end in Chrome, the way a salesperson would, and checked each screen by eye.
