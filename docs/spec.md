@@ -660,7 +660,10 @@ Plain business English in sentence case, with short labels, no jargon and no exc
 |---|---|
 | `npm install` | Once, after Node.js 24+, uv and Chrome are installed. Installs the frontend and test packages. The steps go in `docs/STATUS.md`. |
 | `npm run dev` | Runs the migrations, then starts the backend and frontend together with `concurrently`. It creates and fills the database on the first start, prints "Accountable is running at http://localhost:5173" and opens it. Ctrl+C stops both. |
-| `npm test` | Runs Vitest, then pytest, then Playwright, and fails if any test fails. Needs nothing else running. |
+| `npm test` | Runs Vitest, then pytest, then Playwright, and fails if any test fails or if unit test coverage falls below 80%. Needs nothing else running. |
+| `npm run check` | Runs every check and fails if any fails: Prettier and ESLint (the recommended TypeScript, React Hooks and accessibility rules) for the frontend and the end-to-end tests; `ruff format` and `ruff check` for the backend; a cyclomatic complexity of at most 15 per function (ESLint's `complexity`, ruff's `C901`); `tsc` and `ty`; gitleaks over every commit on every branch and every file in the folder, allowing only the git-ignored `.env`; then everything `npm test` runs. It carries on after a failure and lists what failed at the end. |
+| `npm run check:quick` | `npm run check` without the end-to-end tests. |
+| `npm run format` | Fixes the formatting with Prettier and ruff, including the order of Python imports. |
 | `npm run seed` | The reset in R38. |
 
 **Environment variables** (no `.env` file is needed):
@@ -674,6 +677,8 @@ Plain business English in sentence case, with short labels, no jargon and no exc
 The tests set these to their own temporary database and their own ports.
 
 ### 3.8 Tests
+
+**Coverage.** The unit tests cover at least 80% of the frontend's code and 80% of the backend's, by lines, statements, branches and functions. The thresholds are in `frontend/vite.config.ts` and `pyproject.toml`.
 
 **Backend (pytest).**
 

@@ -10,6 +10,13 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 
+## Checks
+
+Run `npm run check` before you finish a change, and fix whatever it finds until it passes. It runs Prettier, ESLint, ruff, tsc, ty, gitleaks and every test with its coverage, and lists what failed at the end. Never weaken a rule, a threshold or a test to make it pass: if a rule doesn't suit, ask the owner.
+
+- `npm run check:quick`: the same, without the end-to-end tests, for while you work
+- `npm run format`: fixes the formatting
+
 ## Changes
 
 Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch. The folder holds the change's `intent.md` and `plan.md`.

@@ -1,0 +1,16 @@
+# gitleaks' own rules, run over every commit on every branch and every file in the working tree.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The local .env, which git ignores: it's where this computer's own keys belong"
+paths = ['''^\.env$''']
+
+[[allowlists]]
+description = "Installed packages and git's own folder, which git ignores; the history scan covers what's committed"
+paths = [
+  '''(^|/)node_modules/''',
+  '''^\.venv/''',
+  '''^\.git/''',
+]

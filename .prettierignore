@@ -1,0 +1,10 @@
+# Prose belongs to its authors: the docs, the course and the community's contributions.
+*.md
+docs/
+course/
+community_contributions/
+
+# Written by the tools that own them.
+package-lock.json
+.claude/
+.mcp.json
