@@ -1,10 +1,10 @@
 # Plan: building the Accountable MVP
 
-This plan turns `docs/spec.md` into an order of work. The spec says what to build, and this plan says in what order, in which files, and how we'll know it works. Where the plan and the spec disagree, the spec wins. Where the spec and `docs/intent.md` disagree, the intent wins.
+This plan turns `docs/spec.md` into an order of work. The spec says what to build, and this plan says in what order, in which files, and how we'll know it works. Where the plan and the spec disagree, the spec wins.
 
 **Assumptions:**
 
-- The spec's four concerns are still marked "Needs your answer". This plan takes the proposed answer to each one, as the spec already does in R32 and section 3.5. Risk 8 lists what changes if the owner decides otherwise.
+- The spec's four concerns, now its open questions in section 4, are still waiting for the owner's answer. Concern numbers in this plan are those open questions' numbers. This plan takes the proposed answer to each one, as the spec already does in R32 and section 3.5. Risk 8 lists what changes if the owner decides otherwise.
 - The owner makes the commits. Each phase ends at a **checkpoint**: `npm test` passes and the phase's screens have been looked at in Chrome. That's a good moment to commit.
 - Nothing is built that isn't in the spec. Anything listed in spec section 2.12 stays out.
 
@@ -127,7 +127,7 @@ Styling uses CSS Modules (built into Vite) next to each component, with values f
 |---|---|---|
 | `docs/STATUS.md` (**changed**) | A line per finished phase. In Phase 10, the install steps (Node.js 24+, uv and Chrome on Mac, Linux and Windows), `npm install`, `npm run dev`, `npm run seed` and `npm test`, where the data and backups live, and how to stop the app. | Every phase |
 | `docs/spec.md` | Unchanged, unless the owner answers a concern differently (Risk 8) | — |
-| `README.md`, `docs/intent.md`, `docs/mockups/*` | Unchanged | — |
+| `README.md`, `docs/changes/mvp/intent.md`, `docs/mockups/*` | Unchanged | — |
 | `.gitignore` | Unchanged: it already ignores `*.db`, so `data/accountable.db` and the backups stay out of git | — |
 
 ---
@@ -270,7 +270,7 @@ This phase builds every way a stage changes on the server, including `move`, so 
 5. Do the manual checks in section 4.5 and fix what they find.
 6. Compare the result with spec 2.12 and remove anything extra.
 
-**Checkpoint:** `npm test` passes and the manual checks are done. Every success criterion in `docs/intent.md` maps to a passing test or a finished manual check (section 4.6).
+**Checkpoint:** `npm test` passes and the manual checks are done. Every success criterion in `docs/changes/mvp/intent.md` maps to a passing test or a finished manual check (section 4.6).
 
 ---
 
@@ -524,7 +524,7 @@ Tests are necessary, but success criterion 11 asks for more:
 
 ### 4.6 Success criteria and their proof
 
-| Criterion in `docs/intent.md` | Proved by |
+| Criterion in `docs/changes/mvp/intent.md` | Proved by |
 |---|---|
 | 1. Starts with one command and lands on the dashboard with sample data | `start.spec.ts`, `test_seed.py`, manual check 1 |
 | 2. Add, search, sort, edit and delete, kept after refresh and restart. Delete rules. Reset with backup. | `organizations`, `contacts`, `deals` and `deleting` specs, the API tests, `test_seed.py` |

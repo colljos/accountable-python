@@ -1,60 +1,26 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design for the MVP. Where the two disagree, the intent wins until this spec is updated.
+This file describes the whole of Accountable: the problem it solves, what it does (section 2) and how it's built (section 3). It's the authority on the product. A change edits this file on its own branch, so that once the change is merged, this file describes the product with that change in it. Each change's intent and plan are in `docs/changes/<branch name>/`. `docs/STATUS.md` says how much has been built so far.
 
-## Concerns
-
-### Needs your answer
-
-1. **A contact who changes organization while they're a deal's main contact.** A deal's main contact must work at the deal's organization, so this move would break that link. **Proposed:** block the save and name the deals, as deletes do: "Priya Shah is the main contact on 2 deals at Northwind. Choose another main contact on those deals first." The other option is to allow the move and clear the main contact on those deals.
-2. **Individual leads can't be on a deal.** A contact doesn't need an organization, but a deal does, and its main contact must belong to that organization. So a lead who is an individual can never be a deal's main contact. **Proposed:** accept this for the MVP. The salesperson adds an organization named after the person, such as "Sam Lee (sole trader)".
-3. **Two brand colours fail WCAG AA with white text.** White on Cerulean is 3.96:1 and white on Raspberry is 3.62:1, against the 4.5:1 that normal-size text needs. **Proposed:**
-   - Keep the brand colours for fills, charts and large text.
-   - Wherever they carry small white text, use darker shades: Cerulean `#0E7396` (5.37:1) and Raspberry `#C8234D` (5.52:1).
-   - The brand already asks for Sea Green and Marigold to be darkened for text. This spec does that, and the same for Coral, in section 3.5.
-
-   Is darkening Cerulean and Raspberry acceptable?
-4. **Six stages, five brand colours.** **Proposed:**
-   - New: Sea Green
-   - Qualified: Marigold
-   - Proposal: Coral
-   - Negotiation: Cerulean
-   - Won: Midnight
-   - Lost: Sea Mist grey
-
-   Raspberry stays free for alerts: late deals, overdue follow-ups and deleting.
-
-### Decisions I made (say if you want any changed)
-
-- Every deal has a close date. A new deal's close date defaults to 30 days from today, or to today if it's added at Won or Lost.
-- Won and Lost fix the probability at 100% and 0%, and it can't be edited there.
-- Stage-change entries in a timeline can't be edited or deleted. They go only when their deal is deleted.
-- Organization names are unique, ignoring capitals, so the pickers are never ambiguous.
-- Deal values are whole US dollars, from $0 to $100,000,000.
-- Winning a deal promotes its main contact whenever it happens: moving to Won, adding a deal at Won, or setting a main contact on a deal that's already won.
-- Full search, sort, add, edit and delete is on the three section tables. The lists of contacts and deals on detail pages are short linked lists, each with an Add button that fills in the link.
-- The deals table has a filter (All, Open, Won, Lost), like the contacts' status filter.
-- Tables load 50 rows a page from the server, so they stay fast at a few thousand records.
-- The dashboard's charts cover the last 12 months. The funnel covers deals added in the last 12 months.
-- Database changes go through migrations from the first release. The salesperson's real data then survives later upgrades.
-- The fonts are bundled with the app, because it must work with no internet connection.
-- Date fields always read dd/mm/yyyy, whatever language Chrome is set to. Times use the 24-hour clock.
-
-### Risks
-
-- **The pipeline at full size.** With about 2,000 deals, an open column could hold several hundred cards. Cards are compact, and the volume test measures the board. If it's slow, columns switch to virtual lists, which the drag-and-drop library supports.
-- **The first load after starting.** `npm run dev` runs development servers, so the very first page load after a start can take a few seconds while the frontend is prepared. The one-second target is measured after that first load.
-
----
+The stack is in `docs/TECH_STACK.md`. The look is set by the brand skill and section 3.5.
 
 ## 1. Summary
 
-Accountable's MVP is a sales CRM for one salesperson. It runs on their own computer and works without an internet connection.
+### 1.1 Problem
 
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+### 1.2 What Accountable is
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. For now it's a complete sales CRM for one person, running on their own computer and working without an internet connection: a private Salesforce that does the everyday CRM essentials really well. It should feel sharp, modern and professional, and be a pleasure to use.
+
+- **Who uses it:** one salesperson, who isn't technical, on their own computer every day. Their records grow to a few thousand over time. The rest of the sales team joins later. No other systems are involved yet.
 - **Sections:** Dashboard, Organizations, Contacts, Deals and Pipeline.
 - **Records:** organizations, contacts, deals, and activities with follow-ups.
 - **Stack:** a React frontend talks to a FastAPI backend over a JSON API. The backend keeps everything in a local SQLite file.
 - **Sample data:** it starts with realistic sample data, and one command resets to it after saving a backup.
+
+What isn't in Accountable yet is listed in section 2.12. Questions still waiting for the owner's answer are in section 4.
 
 ## 2. Requirements
 
@@ -70,7 +36,9 @@ Accountable's MVP is a sales CRM for one salesperson. It runs on their own compu
   - an Add button;
   - an Edit and a Delete button on each row;
   - a link on each row's name that opens the record's page;
-  - pages of 50 rows, with "1–50 of 1,240" and Previous and Next.
+  - pages of 50 rows, loaded from the server, with "1–50 of 1,240" and Previous and Next.
+
+  Only these three tables have search, sort, paging, add, edit and delete. The lists of contacts and deals on record pages (R16, R18) are short linked lists, each with an Add button that fills in the link.
 - **R3. Forms.**
   - Adding and editing happen in a dialog.
   - Each field has a visible label. Required fields are marked.
@@ -82,7 +50,7 @@ Accountable's MVP is a sales CRM for one salesperson. It runs on their own compu
   - When the record can go, the prompt says what goes with it, such as "This also deletes 6 activities", and offers Delete and Cancel.
   - The blocking rules are in R30.
 - **R5. Formats.**
-  - Dates read like 9 Dec 2026 in text, and dd/mm/yyyy in date fields.
+  - Dates read like 9 Dec 2026 in text, and dd/mm/yyyy in date fields, whatever language Chrome is set to.
   - Times use the 24-hour clock, like 14:30.
   - Everything shows in the computer's local time zone.
   - Money reads like $12,500. Chart axes may shorten it to $1.2M, with the full figure in the tooltip.
@@ -236,12 +204,13 @@ The landing page at `/`. All figures come from the current data and are fresh ea
   - **Blocked:** an organization that has any contacts or deals, or a contact that's the main contact on any deal. The prompt names the records in the way.
   - **Allowed:** a contact's or deal's own activities are deleted with it, and a deal's stage history too. The prompt gives the number of activities.
 - **R31. Promotion.**
-  - Whenever a deal is saved at Won with a main contact who isn't a customer, that contact becomes a customer, and the toast says so: "Priya Shah is now a customer."
+  - Whenever a deal is saved at Won with a main contact who isn't a customer, that contact becomes a customer, and the toast says so: "Priya Shah is now a customer." That covers moving a deal to Won, adding a deal at Won, and setting the main contact on a deal that's already won.
   - A contact's status is never lowered automatically.
 - **R32. Links.**
   - A deal must have an organization.
   - Its main contact, if set, must belong to that organization. Changing a deal's organization in the form clears a main contact who doesn't belong to the new one.
-  - A contact who's a main contact can't move to another organization (Concern 1).
+  - So a contact with no organization can't be a deal's main contact. To sell to an individual, the salesperson adds an organization named after them, such as "Sam Lee (sole trader)" (open question 2).
+  - A contact who's the main contact on any deal can't move to another organization. The save is blocked, and the message names the deals, as deletes do (open question 1).
 - **R33. Late.** A deal is late when it's open (New to Negotiation) and its close date is before today. The badge says "Late", and its tooltip and accessible name say "12 days late".
 - **R34. Follow-up due dates.**
   - **Overdue:** the follow-up date is before today and it isn't done.
@@ -263,7 +232,7 @@ All text is trimmed. An empty optional field is stored as empty, not as spaces.
 | | Email | Optional, a valid email address, up to 254 characters | "Enter an email address like name@example.com." |
 | | Phone | Optional, up to 40 characters: digits, spaces and `+ - ( )`, with at least 6 digits | "Enter a phone number using digits, spaces and + - ( )." |
 | | Job title | Optional, up to 100 characters | |
-| | Organization | Optional. Picked from a searchable list. | "Choose an organization from the list." |
+| | Organization | Optional. Picked from a searchable list. Can't change while the contact is a deal's main contact (R32). | "Choose an organization from the list." / "Priya Shah is the main contact on 2 deals at Northwind. Choose another main contact on those deals first." |
 | | Status | Lead, Qualified or Customer. Defaults to Lead. | |
 | Deal | Name | Required, up to 200 characters | "Enter a name." |
 | | Organization | Required. Picked from a searchable list. | "Choose an organization." |
@@ -271,7 +240,7 @@ All text is trimmed. An empty optional field is stored as empty, not as spaces.
 | | Stage | Required. Defaults to New, or to the column it's added in. | |
 | | Value | Required, a whole number of dollars from 0 to 100,000,000. "$12,500" and "12500" are both accepted. | "Enter a whole number of dollars, 0 or more." |
 | | Probability | Required, a whole number from 0 to 100. Fixed on Won and Lost. | "Enter a percentage from 0 to 100." |
-| | Close date | Required, between 2000 and 2100 | "Enter a date like 09/12/2026." |
+| | Close date | Required, between 2000 and 2100. Defaults to 30 days from today, or to today for a deal added at Won or Lost. | "Enter a date like 09/12/2026." |
 | Activity | Type | Note, Call or Email | |
 | | Description | Required, up to 5,000 characters | "Describe what happened." |
 | | When | Required, a date and time | "Enter a date and time." |
@@ -299,7 +268,7 @@ All text is trimmed. An empty optional field is stored as empty, not as spaces.
 ### 2.11 Quality
 
 - **R39. Speed.**
-  - With the sample data, every screen loads and every action responds in under a second on an ordinary laptop.
+  - With the sample data, every screen loads and every action responds in under a second on an ordinary laptop. `npm run dev` runs development servers, so the very first page load after a start can take a few seconds while the frontend is prepared. The one-second target is measured after that first load.
   - With about 2,000 organizations, 5,000 contacts, 2,000 deals and 20,000 activities, every API call answers in under 300 ms and the app still feels instant.
 - **R40. Keyboard and contrast.**
   - Everything can be done with the keyboard: navigation, tables, forms, dialogs, the date picker, timelines and moving cards.
@@ -312,14 +281,15 @@ All text is trimmed. An empty optional field is stored as empty, not as spaces.
 - **R43. Platforms.**
   - Runs on Mac, Linux and Windows.
   - Supports the latest Google Chrome.
-  - Laid out for screens 1280 pixels wide and up, and usable down to 1024. The pipeline scrolls sideways if needed.
+  - Light mode, laid out for laptop and desktop screens 1280 pixels wide and up, and usable down to 1024. The pipeline scrolls sideways if needed.
 - **R44. Privacy.** The servers listen on this computer only (`127.0.0.1`), since there's no sign-in.
 
-### 2.12 Not in the MVP
+### 2.12 Not in Accountable yet
 
 The following come later, if at all:
 
-- sign-in, user accounts and several users;
+- sign-in, user accounts, several people sharing the same data, and a record of who did what;
+- reaching Accountable from anywhere but the computer it runs on;
 - dark mode, and a layout for phones;
 - AI features;
 - email, calendar and phone integrations;
@@ -347,7 +317,7 @@ Chrome ──> Vite dev server (127.0.0.1:5173) ──/api──> FastAPI (127.0
   - **Services** hold the rules in section 2.8 as plain functions that take a clock. They're unit-tested without a database.
   - **Queries** use SQLAlchemy Core only. There's no raw SQL and no ORM.
 - **Database:** SQLite, with foreign keys on and WAL mode. The file is `data/accountable.db`, and git already ignores `*.db`.
-- **Migrations:** Alembic, written with its table operations rather than SQL. They run on every start.
+- **Migrations:** Alembic, written with its table operations rather than SQL. They run on every start. Every database change goes through a migration, from the first release on, so the salesperson's real data survives upgrades.
 - **Today:** the frontend sends `X-Time-Zone`, such as `Europe/London`, on every request, and the backend works out today's date in that zone. The `tzdata` package makes this work on Windows. When the app is deployed later, today's date will still be the user's.
 
 Repository layout:
@@ -528,7 +498,7 @@ All under `/api`, as JSON.
 
 ### 3.5 Visual design
 
-The brand skill (`.claude/skills/brand`) governs. This section applies it.
+The brand skill (`.claude/skills/brand`) governs, ahead of any general design guidance. This section applies it.
 
 **Chosen design: Mockup B, "Midnight rail".** It's in `docs/mockups/mockup-b.html`, with its screenshot beside it. The owner chose it on 9 Dec 2026 over A, "Clear desk", and C, "Top bar", for two reasons:
 
@@ -761,6 +731,11 @@ The tests set these to their own temporary database and their own ports.
 - **Console:** no errors in the browser's console on any page.
 - **Speed:** each page with the sample data is ready in under a second, measured after the first load.
 
-### 3.9 Done means
+## 4. Open questions
 
-Every success criterion in `docs/intent.md` is met, and all three test suites pass under `npm test`. The dashboard and pipeline follow the chosen mockup's layout. `docs/STATUS.md` has the install and run steps. Someone has used the app end to end in Chrome, the way a salesperson would, and checked each screen by eye.
+The owner hasn't answered these yet. The spec already follows the proposed answer to each one, described below, until the owner confirms it or chooses otherwise.
+
+1. **A contact who changes organization while they're a deal's main contact.** A deal's main contact must work at the deal's organization, so this move would break that link. R32 blocks the save and names the deals. The other option is to allow the move and clear the main contact on those deals.
+2. **Individual leads can't be on a deal.** A deal needs an organization and its main contact must belong to it, so a contact with no organization can never be a main contact. R32 accepts this, and the salesperson adds an organization named after the person.
+3. **Darker Cerulean and Raspberry for small white text.** White on Cerulean is 3.96:1 and white on Raspberry is 3.62:1, below the 4.5:1 that normal-size text needs. Section 3.5 keeps the brand colours for fills, charts and large text, and uses `--cerulean-strong` `#0E7396` (5.37:1) and `--raspberry-strong` `#C8234D` (5.52:1) wherever they carry small white text. The brand already asks for Sea Green and Marigold to be darkened for text, and section 3.5 does the same for Coral.
+4. **Six stages, five brand colours.** Section 3.5 gives New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean, Won Midnight and Lost Sea Mist grey. Raspberry stays free for alerts: late deals, overdue follow-ups and deleting.
