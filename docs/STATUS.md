@@ -26,3 +26,14 @@ npm run check
   - The Stop hook's script blocked on a planted failure and let Claude stop once it had already blocked. It cut 93,000 characters of output to the last 9,000, keeping the summary.
   - In a live session, the PreToolUse hook refused a Write and a shell append to a scratch `.env` and allowed `.env.example`.
   - The shell check matches words, so it also refuses harmless commands whose text includes the name, such as `test -e .env` or a message that mentions it.
+- 2026-12-10: Added `.github/workflows/ci.yml`, described in section 3.7 of the spec. On every push to any branch, its one job, `check`, does the following:
+  - installs gitleaks 8.30.1 from its release, checking the download against the published checksums;
+  - scans every commit on every branch and every file, so a leaked secret fails the run straight away;
+  - installs Node 26 and the latest uv, with `astral-sh/setup-uv@v10.4.2`, since that action has no major version tags;
+  - runs `npm ci` and `npm run check` with the runner's own Google Chrome;
+  - uploads the Playwright report when the run fails.
+
+  It uses no secrets, and installs gitleaks itself because `gitleaks-action` needs a licence key in an organization's repos. It hasn't run on GitHub yet. These tests stood in:
+  - actionlint, with shellcheck, found no problems.
+  - The workflow's own gitleaks steps, run in an amd64 `ubuntu:24.04` container, installed gitleaks and passed on a fresh clone of every branch. They failed on a fake token in a file, and on one committed and then deleted, which only the history scan finds.
+  - In a fresh clone of the change, `npm ci` and `npm run check` passed with `CI=true` and wrote `playwright-report/`. That was on the Mac, since Google Chrome has no Linux build for ARM.
