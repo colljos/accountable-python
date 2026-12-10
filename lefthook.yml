@@ -1,0 +1,44 @@
+# Git hooks, installed by npm install. The pre-commit hook formats the staged files,
+# then runs the linters, the type checkers and gitleaks. It skips the tests so that it
+# stays quick: npm run check runs those.
+
+# So that **/*.py matches files at the top level too.
+glob_matcher: doublestar
+
+pre-commit:
+  # Formats first, so the checks see what will be committed. A failure skips the rest.
+  piped: true
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "**/*.py"
+            run: >-
+              uv run --locked ruff check --select I --fix --force-exclude --quiet {staged_files} &&
+              uv run --locked ruff format --force-exclude --quiet {staged_files}
+            stage_fixed: true
+
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: "**/*.{js,mjs,cjs,jsx,ts,tsx}"
+            run: npx eslint --max-warnings=0 --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: "**/*.py"
+            run: uv run --locked ruff check --force-exclude {staged_files}
+          # Types are checked across each project, since a change can break a file that isn't staged.
+          - name: frontend types
+            run: npx tsc --noEmit -p frontend
+          - name: end-to-end test types
+            run: npx tsc --noEmit -p e2e
+          - name: backend types
+            run: uv run --locked ty check --error-on-warning
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --config .gitleaks.toml --redact --no-banner --verbose

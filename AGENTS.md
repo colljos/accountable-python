@@ -17,6 +17,8 @@ Run `npm run check` before you finish a change, and fix whatever it finds until 
 - `npm run check:quick`: the same, without the end-to-end tests, for while you work
 - `npm run format`: fixes the formatting
 
+A pre-commit hook formats the staged files and runs the linters, the type checkers and gitleaks. Don't skip it with `--no-verify`: fix what it finds.
+
 ## Changes
 
 Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch. The folder holds the change's `intent.md` and `plan.md`.

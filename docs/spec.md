@@ -676,6 +676,8 @@ Plain business English in sentence case, with short labels, no jargon and no exc
 
 The tests set these to their own temporary database and their own ports.
 
+**Hooks.** `npm install` installs a git pre-commit hook with lefthook, set up in `lefthook.yml`. It formats the staged files with Prettier and ruff and stages the result. Then it runs ESLint and `ruff check` on the staged files, `tsc` and `ty` over each project, and gitleaks over the staged changes. It skips the tests so that it stays quick. Claude Code has two hooks of its own in `.claude/settings.json`, with their scripts in `scripts/agent-hooks/`. When Claude finishes a turn, `npm run check:quick` runs, and a failure goes back to Claude to fix, at most once per turn. And Claude can't change `.env` or its variants, apart from `.env.example`, either with its file tools or with a shell command that names the file.
+
 ### 3.8 Tests
 
 **Coverage.** The unit tests cover at least 80% of the frontend's code and 80% of the backend's, by lines, statements, branches and functions. The thresholds are in `frontend/vite.config.ts` and `pyproject.toml`.
