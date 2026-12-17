@@ -2,10 +2,11 @@
 // Node built-ins only: on the first run, no npm package is installed yet.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MIN_NODE_MAJOR = 24;
@@ -18,9 +19,16 @@ export const LOCKFILE_MARGIN_MS = 2000;
 /** The shared app's settings. With all three, the backend runs as the shared app, against Supabase. */
 export const SHARED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
-// The names the shared app's build reads, and uv's own way to load a settings file such as .env.
+/** The Copilot's two optional settings, which npm run dev and npm start read from the settings file (C9, C12). */
+export const OPENROUTER_SETTINGS = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
+
+// Where the backend sends its model calls. Only the tests set it, to the stand-in provider (Z25).
+const OPENROUTER_BASE_URL = "OPENROUTER_BASE_URL";
+
+// The names the shared app's build reads, and uv's own way to load a settings file.
 const LEFT_OUT_LOCALLY = new Set([
   ...SHARED_SETTINGS,
+  OPENROUTER_BASE_URL,
   "VITE_SUPABASE_URL",
   "VITE_SUPABASE_PUBLISHABLE_KEY",
   "UV_ENV_FILE",
@@ -61,6 +69,36 @@ export function afterFailedInstall(hasNodeModules) {
 export function localEnv(env = process.env) {
   // Windows ignores case in these names, so database_url there is the same setting.
   return Object.fromEntries(Object.entries(env).filter(([name]) => !LEFT_OUT_LOCALLY.has(name.toUpperCase())));
+}
+
+/**
+ * The environment for the tests and the checks: localEnv's, and none of the Copilot's settings
+ * either, so a key in the shell or the settings file can't reach a test, which sets its own (C9, Z25).
+ */
+export function testEnv(env = process.env) {
+  return Object.fromEntries(
+    Object.entries(localEnv(env)).filter(([name]) => !name.toUpperCase().startsWith("OPENROUTER_")),
+  );
+}
+
+/**
+ * The Copilot's two settings: each from the shell where it's set there and from the settings
+ * file's text otherwise. A blank one is left out, so the backend's default model applies.
+ */
+export function readOpenRouterSettings(shell, fileText = "") {
+  const fromFile = parseEnv(fileText);
+  const settings = {};
+  for (const name of OPENROUTER_SETTINGS) {
+    const value = [shell[name], fromFile[name]].find((candidate) => candidate?.trim());
+    if (value) settings[name] = value;
+  }
+  return settings;
+}
+
+/** The Copilot's settings as the shell and the project's settings file give them. */
+export function openRouterSettings(shell = process.env) {
+  const file = path.join(ROOT, ".env");
+  return readOpenRouterSettings(shell, existsSync(file) ? readFileSync(file, "utf8") : "");
 }
 
 // The API refuses anyone not signed in, /api/meta included, and its JSON refusal

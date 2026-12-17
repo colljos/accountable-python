@@ -823,3 +823,22 @@ test.describe("pressing twice", () => {
     await expect(page.getByRole("dialog")).toHaveCount(1);
   });
 });
+
+test("the Copilot says so when it can't check its setup, and Try again works", async ({ page, expectConsoleError }) => {
+  expectConsoleError(/status of 500/);
+  let broken = true;
+  await page.route("**/api/copilot", (route) =>
+    broken
+      ? route.fulfill({ status: 500, json: { detail: "Something went wrong." } })
+      : route.fulfill({ json: { ready: true, model: "openrouter/free" } }),
+  );
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("button", { name: "Copilot" }).click();
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  await expect(panel.getByRole("alert")).toContainText("Couldn't check Copilot. Try again.");
+
+  broken = false;
+  await panel.getByRole("button", { name: "Try again" }).click();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await expect(panel.getByText("openrouter/free")).toBeVisible();
+});

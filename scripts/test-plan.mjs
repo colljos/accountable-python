@@ -29,6 +29,9 @@ const FIRST_WORKER_PORT = FIRST_PORT + 1 + MAX_RUNS;
 // After every worker's ports, so that none of the ports from before there were turns moved.
 const FIRST_TURN_PORT = FIRST_WORKER_PORT + MAX_RUNS * MAX_WORKERS * PORTS_PER_WORKER;
 
+// One more port for each worker, after the turns' own, for its stand-in model provider (Z25).
+const FIRST_PROVIDER_PORT = FIRST_TURN_PORT + 16;
+
 /**
  * The ports the runs on this computer share it through: one for the speed tests' turn, one for
  * each run's slot, and one for each turn to go.
@@ -59,7 +62,8 @@ export function chooseWorkers({ cores, memoryGb, requested, otherRuns = 0 }) {
 
 function portsFor(slot, worker) {
   const first = FIRST_WORKER_PORT + (slot * MAX_WORKERS + worker) * PORTS_PER_WORKER;
-  return { webPort: first, apiPort: first + 1, copyWebPort: first + 2, copyApiPort: first + 3 };
+  const providerPort = FIRST_PROVIDER_PORT + slot * MAX_WORKERS + worker;
+  return { webPort: first, apiPort: first + 1, copyWebPort: first + 2, copyApiPort: first + 3, providerPort };
 }
 
 /** Everything one Playwright worker has to itself, so workers, and runs in other worktrees, can run side by side. */

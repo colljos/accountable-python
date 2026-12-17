@@ -88,3 +88,37 @@ def test_an_address_that_isnt_postgres_stops_without_repeating_it(environment, a
         settings.load()
     assert "DATABASE_URL" in str(stopped.value)
     assert "secret-password" not in str(stopped.value)
+
+
+def test_the_copilot_needs_neither_openrouter_setting_to_start(environment):
+    assert settings.load() is None
+    assert settings.openrouter({}).api_key is None
+
+
+def test_the_openrouter_settings_never_change_which_copy_runs(environment):
+    environment(**ALL_THREE)
+    shared = settings.load()
+    assert shared is not None
+    assert shared.supabase_url == "https://abc.supabase.co"
+    environment(OPENROUTER_API_KEY="sk-or-test", OPENROUTER_MODEL="some/model")
+    assert settings.load() == shared
+
+
+@pytest.mark.parametrize("blank", [{}, {"OPENROUTER_MODEL": ""}, {"OPENROUTER_MODEL": "   "}])
+def test_the_model_is_openrouter_free_when_not_set_or_blank(blank):
+    assert settings.openrouter(blank).model == "openrouter/free"
+
+
+def test_spaces_around_the_key_and_the_model_are_ignored():
+    chosen = settings.openrouter({"OPENROUTER_API_KEY": "  sk-or-test ", "OPENROUTER_MODEL": " some/model  "})
+    assert (chosen.api_key, chosen.model) == ("sk-or-test", "some/model")
+
+
+def test_a_blank_key_is_no_key_and_is_never_printed():
+    assert settings.openrouter({"OPENROUTER_API_KEY": "  "}).api_key is None
+    assert "sk-or-test" not in repr(settings.openrouter({"OPENROUTER_API_KEY": "sk-or-test"}))
+
+
+def test_the_base_url_is_openrouters_unless_a_test_sets_one():
+    assert settings.openrouter({}).base_url == "https://openrouter.ai/api/v1"
+    assert settings.openrouter({"OPENROUTER_BASE_URL": "http://127.0.0.1:9/"}).base_url == "http://127.0.0.1:9"

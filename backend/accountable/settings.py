@@ -5,7 +5,8 @@ not all is a mistake, so the backend stops and names the ones missing.
 """
 
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from sqlalchemy import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -61,3 +62,31 @@ def _postgres_url(value: str) -> URL:
 
 def _and(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+DEFAULT_MODEL = "openrouter/free"
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+
+
+@dataclass(frozen=True)
+class OpenRouter:
+    """The Copilot's model settings (Z21). The key is never printed, even by accident."""
+
+    api_key: str | None = field(repr=False)
+    model: str
+    base_url: str
+
+
+def openrouter(env: Mapping[str, str] | None = None) -> OpenRouter:
+    """Read each time the Copilot is used, so a blank or missing setting only ever costs the Copilot (C12).
+
+    No part of this decides which copy runs, and none can stop the backend starting.
+    """
+    values = os.environ if env is None else env
+    key = values.get("OPENROUTER_API_KEY", "").strip()
+    base_url = values.get("OPENROUTER_BASE_URL", "").strip() or DEFAULT_BASE_URL
+    return OpenRouter(
+        api_key=key or None,
+        model=values.get("OPENROUTER_MODEL", "").strip() or DEFAULT_MODEL,
+        base_url=base_url.rstrip("/"),
+    )

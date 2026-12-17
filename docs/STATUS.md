@@ -1233,3 +1233,28 @@ The books are now visible. Every invoice, payment and bill shows an Accounting p
 - The Journal's default order within one day is the newest posted first (J17: a reversal above the entry it cancels), not oldest as before. `test_books_reads.py` changed to match. The spec's `backend.md` entry for `/books/entries` now says so.
 - `GET /books/entries` also accepts `kind=bill_payment`, and each ledger line carries its `kind` and `event`, and the reply the date of the newest line, as the spec lists.
 - `test_every_route.py` treats the ledger's `{key}` as an account key (404 when unknown), not a record id.
+
+## Copilot: build
+
+The Copilot is built as the plan has it: a Copilot button in the top bar opens a panel beside any page, where a teammate asks about the records and the books and asks for changes, each made only after they press its named button, and never the ones that move money or delete (Z1 to Z32). The spec (`docs/specs/copilot.md`, `backend.md`, `architecture.md`, `testing.md`) was already updated on this branch, and the build matches it, apart from the departures below.
+
+### What was built
+
+- **Backend.** `backend/accountable/copilot/` has `tools.py` (the fixed list: 32 reads and 17 changes), `guard.py` (what runs, what waits for the teammate, what is refused, and the limits of 5 changes and 12 calls a message), `provider.py` (one POST to OpenRouter, and the six warnings), `prompt.py`, `loop.py`, `schemas.py` and `router.py`. It imports no table, no `db.py` and no other area, and reaches every record through the app's own routes in the same process, as the teammate who asked. `settings.py` reads the three `OPENROUTER_` settings each time they're used, so none can stop the backend starting. `httpx` moved to the runtime dependencies.
+- **Frontend.** `frontend/src/copilot/` has the conversation (kept in memory above the router, and dropped on sign-out through `onSessionEnd` in `lib/session.ts`), the stream reader, the panel, the change card, the step line and the warning notice. `Shell` takes the button and the panel as slots, and the search box is 140px wide.
+- **Scripts.** `npm run dev` and `npm start` read `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from the settings file (the shell wins) and pass on no `OPENROUTER_BASE_URL`. `npm test`, `npm run check` and `npm run e2e` take all three out and set their own, pointing at a stand-in provider for each worker (`e2e/support/model-provider.ts`, started by `scripts/test-servers.mjs`). `render.yaml` names the key and the model without values.
+- **Tests.** `test_copilot.py`, `test_copilot_guard.py` and `fake_provider.py` play `shared/copilot-scenarios.json`. The frontend tests are beside each file in `copilot/`. `e2e/copilot.spec.ts` plays the same scenarios in the browser, and cases were added to `quality.spec.ts` (the bar's one line at 1280 and 1536 with the Copilot button) and `failures.spec.ts` (a failed status read). `conftest.py` refuses to start if `OPENROUTER_API_KEY` is set and the base URL isn't on this computer, and gives every test a key and model of its own.
+
+### Running it
+
+- The owner puts `OPENROUTER_API_KEY` in the settings file (an agent can't touch it), and optionally `OPENROUTER_MODEL`. Without a key the panel says what's missing as it opens. `openrouter/free` can't always use tools; a model that can't gives the wrong-model warning, which is the answer and not a bug.
+- Everything the Copilot reads goes to OpenRouter and the model's provider (Z24).
+- Still to do by hand, once, with a real key in `npm run dev`: a question, a deal moved after its card is approved, a bill it's asked to mark paid refused, and a wrong key and a wrong model each warning (`docs/specs/testing.md`).
+
+### Where the build departed from the plan
+
+- The `approval` the browser sends also carries the call the card showed, so the backend can see a call changed after the card was shown, as well as a wrong `call_id`. `backend.md` names the first two fields; the third is optional.
+- A proposal event also carries `details`, the values of the change as label and value pairs, which the card draws in the monospace face.
+- A step still working when a reply ends, by Stop or a failure, shows as failed with "Stopped before it finished."
+- At either limit the loop answers the calls it didn't make as not made, then stops with the Copilot's own words, so the conversation stays valid for the next message.
+- The frontend layout test lets `copilot/stream.ts` call `fetch`, because it reads its reply a line at a time, which `api()` can't.

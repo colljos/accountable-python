@@ -6,7 +6,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
-import { ROOT, SHARED_SETTINGS, localEnv, runSync, setup, start, stop, stopIfTaken, waitUntilReady } from "./setup.mjs";
+import {
+  ROOT,
+  SHARED_SETTINGS,
+  localEnv,
+  openRouterSettings,
+  runSync,
+  setup,
+  start,
+  stop,
+  stopIfTaken,
+  waitUntilReady,
+} from "./setup.mjs";
 
 export const PORT = 8000;
 
@@ -41,6 +52,15 @@ export function buildEnv(settings, shell = process.env) {
     VITE_SUPABASE_URL: settings.SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
   };
+}
+
+/**
+ * The backend's environment: the shell's, the Copilot's two settings from the shell or the settings
+ * file, and the shared app's three. Never OPENROUTER_BASE_URL, which only the tests set (Z25).
+ */
+export function backendEnv(settings, shell = process.env, file = openRouterSettings(shell)) {
+  const withoutBaseUrl = Object.entries(shell).filter(([name]) => name.toUpperCase() !== "OPENROUTER_BASE_URL");
+  return { ...Object.fromEntries(withoutBaseUrl), ...file, ...settings };
 }
 
 /** The backend's command, which is render.yaml's startCommand apart from the address. */
@@ -82,7 +102,7 @@ async function main() {
   build(settings);
 
   console.log("Starting the shared app. The first start against an empty database also adds the sample data.");
-  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: { ...process.env, ...settings } });
+  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: backendEnv(settings) });
   let running = true;
   server.on("exit", (code) => {
     running = false;

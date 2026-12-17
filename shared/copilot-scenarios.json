@@ -1,0 +1,109 @@
+{
+  "_about": "OpenRouter's answers for each Copilot scenario, played in order, one per call to the model. Read by backend/tests/fake_provider.py and e2e/support/model-provider.ts. A reply is {text}, {calls: [{name, arguments}], text?}, {status, body} or {fail: connect|timeout|garbage}. A whole string such as {{deal_id}} is replaced by the value the test gives, so a number stays a number (Z25).",
+  "read_two": [
+    {
+      "calls": [
+        { "name": "list_deals", "arguments": { "query": { "limit": 40 } } },
+        { "name": "get_dashboard", "arguments": {} }
+      ]
+    },
+    { "text": "You have deals in the pipeline, and the dashboard shows where sales stand." }
+  ],
+  "late_deals": [{ "calls": [{ "name": "list_deals", "arguments": {} }] }, { "text": "{{late_answer}}" }],
+  "read_note": [
+    { "calls": [{ "name": "get_contact_timeline", "arguments": { "id": "{{contact_id}}" } }] },
+    { "text": "That is the note." }
+  ],
+  "read_failing": [
+    { "calls": [{ "name": "get_deal", "arguments": { "id": 999999 } }] },
+    { "text": "I couldn't find that deal." }
+  ],
+  "move_deal": [
+    {
+      "text": "I'll move it.",
+      "calls": [{ "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "{{stage}}" } } }]
+    },
+    { "text": "Done. The deal is in its new stage." }
+  ],
+  "move_deal_cancelled": [
+    {
+      "calls": [{ "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "{{stage}}" } } }]
+    },
+    { "text": "Okay, I left the deal where it was." }
+  ],
+  "add_deal_refused_by_the_api": [
+    { "calls": [{ "name": "add_deal", "arguments": { "body": { "name": "Incomplete deal" } } }] },
+    { "text": "The deal wasn't added, because the details were incomplete." }
+  ],
+  "add_organization": [
+    { "calls": [{ "name": "add_organization", "arguments": { "body": { "name": "Lighthouse Studio" } } }] },
+    { "text": "Lighthouse Studio is added." }
+  ],
+  "refused_tool": [
+    { "calls": [{ "name": "{{tool}}", "arguments": { "id": "{{deal_id}}" } }] },
+    { "text": "I can't do that, but you can do it yourself in Accountable." }
+  ],
+  "move_every_deal_to_lost": [
+    {
+      "calls": [
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "new" } } },
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "qualified" } } },
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "proposal" } } },
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "negotiation" } } },
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "new" } } },
+        { "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "qualified" } } }
+      ]
+    },
+    { "text": "That is all I can move in one message." }
+  ],
+  "too_many_reads": [
+    {
+      "calls": [
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} },
+        { "name": "get_dashboard", "arguments": {} }
+      ]
+    },
+    { "text": "Done reading." }
+  ],
+  "markup": [{ "text": "<img src=x onerror=alert(1)> <b>bold</b> & more" }],
+  "bad_key": [{ "status": 401, "body": { "error": { "message": "No auth credentials found", "code": 401 } } }],
+  "forbidden_key": [{ "status": 403, "body": { "error": { "message": "Key disabled", "code": 403 } } }],
+  "no_such_model": [
+    { "status": 404, "body": { "error": { "message": "No endpoints found for the model", "code": 404 } } }
+  ],
+  "no_tool_support": [
+    { "status": 400, "body": { "error": { "message": "No endpoints found that support tool use", "code": 400 } } }
+  ],
+  "too_long": [
+    {
+      "status": 400,
+      "body": {
+        "error": {
+          "message": "This endpoint's maximum context length is 8192 tokens. However, you requested more.",
+          "code": 400
+        }
+      }
+    }
+  ],
+  "no_credit": [{ "status": 402, "body": { "error": { "message": "Insufficient credits", "code": 402 } } }],
+  "rate_limited": [{ "status": 429, "body": { "error": { "message": "Rate limit exceeded", "code": 429 } } }],
+  "provider_failing": [{ "status": 500, "body": { "error": { "message": "Internal error", "code": 500 } } }],
+  "refused_connection": [{ "fail": "connect" }],
+  "timed_out": [{ "fail": "timeout" }],
+  "unreadable": [{ "fail": "garbage" }],
+  "recovers_after_error": [
+    { "status": 500, "body": { "error": { "message": "Internal error", "code": 500 } } },
+    { "text": "Here you are, the second time." }
+  ]
+}

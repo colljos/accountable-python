@@ -55,6 +55,7 @@ def with_id(path: str, value: object) -> str:
 # checks rather than stopping at a field the body needs. The rest take {}.
 SAMPLE_BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/deals/{deal_id}/move"): {"stage": "new"},
+    ("POST", "/api/copilot/chat"): {"messages": [{"role": "user", "content": "Hello"}]},
     ("POST", "/api/invoices"): {"deal_id": 1},
     ("POST", "/api/invoices/from-quote/{quote_id}"): {},
     ("POST", "/api/invoices/{invoice_id}/payments"): {"paid_on": "2026-10-01", "amount_cents": 100, "method": "card"},

@@ -55,7 +55,23 @@ def _check_database_path() -> None:
         pytest.exit(f"Refusing to run against {path}: that's where real data lives.", returncode=2)
 
 
+def _use_the_stand_in_provider() -> None:
+    """A key in the shell must never reach a test, so it has to be pointed at this computer, and the tests get their own (Z25)."""
+    key, base_url = os.environ.get("OPENROUTER_API_KEY", "").strip(), os.environ.get("OPENROUTER_BASE_URL", "")
+    if key and make_url(base_url or "https://openrouter.ai").host not in ("localhost", "127.0.0.1"):
+        pytest.exit(
+            "Refusing to run with OPENROUTER_API_KEY set and OPENROUTER_BASE_URL not on this computer: "
+            "the tests must never reach OpenRouter. Run them with npm test.",
+            returncode=2,
+        )
+    os.environ["OPENROUTER_API_KEY"] = "test-key-not-a-secret"
+    os.environ["OPENROUTER_MODEL"] = "test/model"
+    # Nothing listens here: the tests hand the backend a stand-in transport, so no call is ever made.
+    os.environ["OPENROUTER_BASE_URL"] = "http://127.0.0.1:9"
+
+
 _check_database_path()
+_use_the_stand_in_provider()
 
 from accountable import auth, db, settings, users
 from accountable.bills.tables import bill_number_key, bills
@@ -63,6 +79,7 @@ from accountable.crm import rules
 from accountable.crm.tables import activities, contacts, deals, organizations
 from accountable.invoices.tables import invoices, payments
 from accountable.products.tables import name_key, products
+from fake_provider import FakeProvider
 
 LOCAL = "http://localhost"
 # Where a request from this computer comes from. The local copy's sign-in accepts no
@@ -229,6 +246,15 @@ def local_app(database) -> Iterator[FastAPI]:
     fixed_time(app)
     yield app
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def provider(local_app) -> Iterator[FakeProvider]:
+    """The model provider's stand-in, which the Copilot's calls go to, with no scenario played yet."""
+    stand_in = FakeProvider()
+    local_app.state.model_transport = stand_in.transport
+    yield stand_in
+    del local_app.state.model_transport
 
 
 @pytest.fixture

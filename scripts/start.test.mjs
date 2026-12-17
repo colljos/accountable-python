@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ROOT, SHARED_SETTINGS } from "./setup.mjs";
-import { PORT, backendCommand, buildEnv, missingMessage, readSettings } from "./start.mjs";
+import { PORT, backendCommand, backendEnv, buildEnv, missingMessage, readSettings } from "./start.mjs";
 
 const DATABASE_URL = "postgresql://postgres.project:database-password@pooler.supabase.example:5432/postgres";
 const SUPABASE_URL = "https://project.supabase.example";
@@ -84,6 +84,20 @@ describe("buildEnv", () => {
   });
 });
 
+describe("backendEnv", () => {
+  const settings = { DATABASE_URL: "postgresql://x" };
+
+  it("passes on the Copilot's key and model from the settings file, with the shell's winning", () => {
+    const env = backendEnv(settings, { PATH: "/usr/bin" }, { OPENROUTER_API_KEY: "from-file" });
+    expect(env).toMatchObject({ PATH: "/usr/bin", OPENROUTER_API_KEY: "from-file", DATABASE_URL: "postgresql://x" });
+  });
+
+  it("never passes on OPENROUTER_BASE_URL, in any case (Z25)", () => {
+    const env = backendEnv(settings, { openrouter_base_url: "http://elsewhere", OPENROUTER_BASE_URL: "http://x" }, {});
+    expect(Object.keys(env).filter((name) => name.toUpperCase() === "OPENROUTER_BASE_URL")).toEqual([]);
+  });
+});
+
 describe("render.yaml", () => {
   const blueprint = readFileSync(path.join(ROOT, "render.yaml"), "utf8");
 
@@ -97,6 +111,13 @@ describe("render.yaml", () => {
     for (const name of SHARED_SETTINGS) {
       expect(blueprint).toMatch(new RegExp(`- key: ${name}\\n\\s*sync: false\\n`));
     }
+  });
+
+  it("names the Copilot's key and model without values, and never its base URL (W3)", () => {
+    for (const name of ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"]) {
+      expect(blueprint).toMatch(new RegExp(`- key: ${name}\\n\\s*sync: false\\n`));
+    }
+    expect(blueprint).not.toContain("OPENROUTER_BASE_URL");
   });
 
   it("checks health at the page, since every /api address needs a token", () => {

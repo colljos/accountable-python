@@ -371,7 +371,7 @@ All routes are under `/api` and use JSON. Every route needs a valid token in the
 | `GET /products/{id}` | One product |
 | `PATCH /products/{id}` | Edit the fields sent. `active` set to false archives the product, and set to true restores it. |
 | `GET /copilot` | `{"ready": true, "model": "openrouter/free"}`, or `{"ready": false, "model": ..., "problem": "no_key"}` when `OPENROUTER_API_KEY` isn't set. Never carries the key, and makes no call to OpenRouter (Z23, Z26) |
-| `POST /copilot/chat` | Body: `messages`, the conversation so far as the browser holds it, and `approval`, null or `{"call_id", "approved"}` for the change card just answered. Replies with a stream of events (below) |
+| `POST /copilot/chat` | Body: `messages`, the conversation so far as the browser holds it, and `approval`, null or `{"call_id", "approved", "call"}` for the change card just answered, where `call` is the call the card showed, so one changed after is refused. Replies with a stream of events (below) |
 | `GET /search?q=` | Up to 5 organizations, contacts, deals and active products whose names hold `q`, with a count for each kind (K1 to K5). `q` is 1 to 100 characters once the spaces at its ends are gone. |
 | `GET /settings` | The company settings, with who last changed them and when (B9), the logo's type, width and height, or null with no logo, and `opening_balance_cents` and `opening_balance_on`, both null with no opening balance |
 | `PATCH /settings` | Change the settings sent. The checks apply to the settings as they'd be after the save (B5), so while no company name is saved, a save that leaves it out is refused. `logo` is the file's bytes in base64, or null to remove it, so the request stays JSON. `opening_balance_cents` is a whole number and `opening_balance_on` a `YYYY-MM-DD` date, and both null removes the opening balance (B23, B24) |
@@ -435,7 +435,7 @@ Signing in to the shared app goes from the browser straight to Supabase Auth, so
 | `step` | `call_id`, the words for the step, `method` and `path`, shown as working (Z7) |
 | `step_done` | `call_id`, `ok`, and for a failed call the API's own message |
 | `refused` | The words for what was refused and why (Z17 to Z19), with no call made |
-| `proposal` | `call_id`, the button's name, the change in plain words, and the call, so the browser can send it back with `approval` (Z13, Z16) |
+| `proposal` | `call_id`, the button's name, the change in plain words, its values as `details` (label and value), and the call, so the browser can send it back with `approval` (Z13, Z16) |
 | `text` | The Copilot's reply, as plain text (Z6) |
 | `warning` | One of `no_key`, `bad_key`, `bad_model`, `too_long`, `limit_reached` or `unreachable`, with the words in Z26 (Z28) |
 | `done` | The conversation's new messages, which the browser adds to its own |

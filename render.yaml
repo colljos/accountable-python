@@ -40,3 +40,9 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      # The Copilot's model comes from OpenRouter. Both are optional, and the key stays in Render's settings.
+      # Where model calls go is for the tests only, so it is never set here.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false

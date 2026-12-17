@@ -2,6 +2,13 @@ import { expect, test as base, type APIRequestContext, type Page, type Playwrigh
 
 import { SESSION_KEY, SIGNED_IN, stack, tokenFor } from "./helpers";
 
+type ModelProvider = {
+  /** Chooses the replies the stand-in model plays, with the values the scenario names. */
+  play: (scenario: string, values?: Record<string, unknown>) => Promise<void>;
+  /** How many times the backend has asked the stand-in model since the scenario began. */
+  asked: () => Promise<number>;
+};
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 type Fixtures = {
@@ -16,6 +23,8 @@ type Fixtures = {
   sessionToken: string;
   /** The API, signed in as another teammate. */
   requestAs: (teammate: string) => Promise<APIRequestContext>;
+  /** This worker's stand-in for OpenRouter (Z25). Every test starts with no scenario. */
+  modelProvider: ModelProvider;
 };
 
 type WatchState = { allowed: RegExp[]; problems: string[] };
@@ -80,6 +89,18 @@ export const test = base.extend<Fixtures>({
       return request;
     });
     await Promise.all(opened.map((request) => request.dispose()));
+  },
+
+  modelProvider: async ({ playwright }, use) => {
+    const control = await playwright.request.newContext({ baseURL: `http://127.0.0.1:${stack.providerPort}` });
+    await use({
+      play: async (scenario, values = {}) => {
+        const reply = await control.post("/__scenario", { data: { scenario, values } });
+        if (!reply.ok()) throw new Error(`No scenario ${scenario}: ${reply.status()}`);
+      },
+      asked: async () => (await (await control.get("/__asked")).json()).asked,
+    });
+    await control.dispose();
   },
 
   expectConsoleError: async ({ page }, use) => {

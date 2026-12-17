@@ -9,6 +9,8 @@ import {
   localEnv,
   needsInstall,
   nodeProblem,
+  readOpenRouterSettings,
+  testEnv,
   uvProblem,
 } from "./setup.mjs";
 
@@ -144,5 +146,38 @@ describe("localEnv", () => {
     const given = { ...shared };
     localEnv(given);
     expect(given).toEqual(shared);
+  });
+});
+
+describe("the Copilot's settings (C9, Z25)", () => {
+  const openRouter = {
+    OPENROUTER_API_KEY: "sk-or-test",
+    OPENROUTER_MODEL: "some/model",
+    OPENROUTER_BASE_URL: "http://127.0.0.1:1",
+  };
+
+  it("keeps the key and the model for npm run dev, and leaves out the base URL", () => {
+    expect(localEnv({ ...openRouter, PATH: "/usr/bin" })).toEqual({
+      OPENROUTER_API_KEY: "sk-or-test",
+      OPENROUTER_MODEL: "some/model",
+      PATH: "/usr/bin",
+    });
+  });
+
+  it("leaves out all three for the tests and the checks, keeping the rest", () => {
+    expect(testEnv({ ...openRouter, DATABASE_URL: "postgresql://x", PATH: "/usr/bin" })).toEqual({ PATH: "/usr/bin" });
+  });
+
+  it("reads the two settings from the shell, then the file, and counts a blank one as not set", () => {
+    const file = "OPENROUTER_API_KEY=from-file\nOPENROUTER_MODEL=file/model\nDATABASE_URL=postgresql://x\n";
+    expect(readOpenRouterSettings({ OPENROUTER_MODEL: "shell/model" }, file)).toEqual({
+      OPENROUTER_API_KEY: "from-file",
+      OPENROUTER_MODEL: "shell/model",
+    });
+    expect(readOpenRouterSettings({ OPENROUTER_API_KEY: "  " }, "OPENROUTER_MODEL=\n")).toEqual({});
+  });
+
+  it("reads no other setting from the file", () => {
+    expect(readOpenRouterSettings({}, "SUPABASE_URL=https://x\nOPENROUTER_BASE_URL=http://elsewhere\n")).toEqual({});
   });
 });

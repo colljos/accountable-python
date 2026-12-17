@@ -74,7 +74,7 @@ function appCode() {
 
 describe("the layout rules", () => {
   it("find every area", () => {
-    expect(AREAS).toEqual(["aging", "bills", "books", "cashflow", "crm", "invoices", "products", "quotes"]);
+    expect(AREAS).toEqual(["aging", "bills", "books", "cashflow", "copilot", "crm", "invoices", "products", "quotes"]);
   });
 
   it("read where each import leads", () => {
@@ -156,6 +156,32 @@ describe("quotes and invoices", () => {
   it("meet in App.tsx, which hands the quote page the invoice controls", () => {
     expect(imported("App.tsx")).toContain("invoices/QuoteInvoice.tsx");
     expect(readFileSync(path.join(SOURCE, "App.tsx"), "utf8")).toContain("<Quote invoice=");
+  });
+});
+
+describe("the Copilot", () => {
+  const own = () => appCode().filter((file) => areaOf(file) === "copilot");
+
+  it("imports no other area, and only App.tsx names it", () => {
+    expect(own()).toContain("copilot/conversation.ts"); // The check is looking in the right place.
+    const importing = own().flatMap((file) => imported(file));
+    expect(importing.filter((target) => ![undefined, "copilot"].includes(areaOf(target)))).toEqual([]);
+    const naming = appCode()
+      .filter((file) => areaOf(file) !== "copilot")
+      .filter((file) => imported(file).some((target) => areaOf(target) === "copilot"));
+    expect(naming).toEqual(["App.tsx"]);
+  });
+
+  it("keeps nothing in the browser's storage (Z4)", () => {
+    for (const file of own()) {
+      expect(readFileSync(path.join(SOURCE, file), "utf8")).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+    }
+  });
+
+  it("draws no markup from the model (Z6)", () => {
+    for (const file of own()) {
+      expect(readFileSync(path.join(SOURCE, file), "utf8")).not.toMatch(/dangerouslySetInnerHTML|innerHTML/);
+    }
   });
 });
 
@@ -249,12 +275,12 @@ describe("the company settings", () => {
 });
 
 describe("talking to the backend", () => {
-  it("only happens in the fetch client, so every reply gets the same error handling", () => {
+  it("only happens in the fetch client, and the Copilot's stream, which reads its reply a line at a time", () => {
     const callers = filesIn(SOURCE)
       .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file) && !file.endsWith("test-utils.tsx"))
       .filter((file) => /\bfetch\(/.test(readFileSync(file, "utf8")))
       .map((file) => path.relative(SOURCE, file));
-    expect(callers).toEqual(["lib/api.ts"]);
+    expect(callers).toEqual(["copilot/stream.ts", "lib/api.ts"]);
   });
 });
 

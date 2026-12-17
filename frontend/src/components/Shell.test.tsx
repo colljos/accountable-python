@@ -34,7 +34,13 @@ function openAt(path: string) {
         <Routes>
           <Route
             element={
-              <Shell sections={SECTIONS} search={<input aria-label="The search box" />} menuLinks={MENU_LINKS} />
+              <Shell
+                sections={SECTIONS}
+                search={<input aria-label="The search box" />}
+                menuLinks={MENU_LINKS}
+                copilotButton={<button type="button">The Copilot button</button>}
+                copilotPanel={<aside aria-label="The Copilot panel" />}
+              />
             }
           >
             <Route path="/" element={<p>The dashboard page</p>} />
@@ -72,6 +78,16 @@ function currentSections() {
     .map((link) => link.textContent);
 }
 
+describe("the Copilot's panel", () => {
+  it("sits beside the page, outside the bar, which keeps its full width, and the page scrolls sideways in its own area", () => {
+    openAt("/");
+    const panel = screen.getByRole("complementary", { name: "The Copilot panel" });
+    expect(screen.getByRole("banner").contains(panel)).toBe(false);
+    expect(panel.previousElementSibling).toBe(screen.getByRole("main"));
+    expect(screen.getByRole("main").className).toContain("overflow-x-auto");
+  });
+});
+
 describe("the top bar", () => {
   it("links to the sections it's given, in their order, each with its icon before its label", () => {
     openAt("/");
@@ -107,7 +123,7 @@ describe("the top bar", () => {
   });
 
   it.each(["/", "/organizations", "/contacts", "/deals", "/pipeline", "/products", "/deals/7", "/settings"])(
-    "has the search box after the sections, then the date and the menu button, at %s",
+    "has the search box after the sections, then the date, the Copilot button and the menu button, at %s",
     async (path) => {
       openAt(path);
       const bar = within(screen.getByRole("banner"));
@@ -116,11 +132,12 @@ describe("the top bar", () => {
         sections: bar.getByRole("navigation", { name: "Sections" }),
         search: bar.getByRole("textbox", { name: "The search box" }),
         date: bar.getByText("Oct 31, 2026"),
+        copilot: bar.getByRole("button", { name: "The Copilot button" }),
         menu: menuButton,
       };
-      expect(inPageOrder(parts)).toEqual(["sections", "search", "date", "menu"]);
+      expect(inPageOrder(parts)).toEqual(["sections", "search", "date", "copilot", "menu"]);
       expect(menuButton.nextElementSibling).toBeNull();
-      expect(bar.getAllByRole("button")).toEqual([menuButton]);
+      expect(bar.getAllByRole("button")).toEqual([parts.copilot, menuButton]);
     },
   );
 

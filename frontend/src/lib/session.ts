@@ -57,9 +57,21 @@ function newSession(): Session {
 let session: Session = supabase ? { status: "checking" } : savedToken() ? newSession() : SIGNED_OUT;
 const listeners = new Set<() => void>();
 
+const endListeners = new Set<() => void>();
+
+/** Runs each time a session ends, so what an area holds in memory, such as the Copilot's conversation, goes with it (U5, Z30). */
+export function onSessionEnd(listener: () => void) {
+  endListeners.add(listener);
+  return () => {
+    endListeners.delete(listener);
+  };
+}
+
 function show(next: Session) {
   if (next === session) return;
+  const ended = session.status === "signed-in" && !(next.status === "signed-in" && next.id === session.id);
   session = next;
+  if (ended) endListeners.forEach((listener) => listener());
   listeners.forEach((listener) => listener());
 }
 

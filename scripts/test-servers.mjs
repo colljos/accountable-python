@@ -4,7 +4,8 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { ROOT, isReady, localEnv, runSync, start } from "./setup.mjs";
+import { startModelProvider } from "../e2e/support/model-provider.ts";
+import { ROOT, isReady, runSync, start, testEnv } from "./setup.mjs";
 import { READY, stackFor } from "./test-plan.mjs";
 
 const WAIT_MS = 60_000;
@@ -13,10 +14,12 @@ const vite = path.join(ROOT, "node_modules", "vite", "bin", "vite.js");
 const workers = Number(process.env.ACCOUNTABLE_TEST_WORKERS);
 const slot = Number(process.env.ACCOUNTABLE_TEST_SLOT);
 const servers = [];
+const providers = [];
 
 function stopEverything(message) {
   console.error(message);
   for (const { child } of servers) child.kill();
+  for (const provider of providers) provider.close();
   process.exit(1);
 }
 
@@ -29,11 +32,16 @@ for (let index = 0; index < workers; index += 1) {
   const stack = stackFor({ slot, worker: index, database: process.env.ACCOUNTABLE_DB });
   mkdirSync(path.dirname(stack.database), { recursive: true });
   const env = {
-    ...localEnv(),
+    ...testEnv(),
     ACCOUNTABLE_DB: stack.database,
+    // The Copilot's model is this worker's stand-in provider, with a key that is no secret, so nothing reaches OpenRouter (Z25).
+    OPENROUTER_API_KEY: "test-key-not-a-secret",
+    OPENROUTER_MODEL: "test/model",
+    OPENROUTER_BASE_URL: `http://127.0.0.1:${stack.providerPort}`,
     ACCOUNTABLE_WEB_PORT: String(stack.webPort),
     ACCOUNTABLE_API_PORT: String(stack.apiPort),
   };
+  providers.push(startModelProvider(stack.providerPort));
   const apiPort = String(stack.apiPort);
   const backend = [
     "run",

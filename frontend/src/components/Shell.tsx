@@ -15,9 +15,16 @@ export type Section = { to: string; label: string; icon: ReactNode };
  * menu come from App.tsx, because they know about each area. Below 1536px wide the links drop their icons and
  * close up, so nine sections fit at every width from 1280px, even beside the widest date (N1).
  */
-type Props = { sections: Section[]; search: ReactNode; menuLinks: MenuGroup[] };
+type Props = {
+  sections: Section[];
+  search: ReactNode;
+  menuLinks: MenuGroup[];
+  /** The Copilot's button, after the date, and its panel, beside the page and below the bar (Z1, Z2). */
+  copilotButton: ReactNode;
+  copilotPanel: ReactNode;
+};
 
-export function Shell({ sections, search, menuLinks }: Props) {
+export function Shell({ sections, search, menuLinks, copilotButton, copilotPanel }: Props) {
   const today = useToday();
   return (
     <div className="flex min-h-screen flex-col">
@@ -42,14 +49,21 @@ export function Shell({ sections, search, menuLinks }: Props) {
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {search}
-          <span className="num text-[13px] whitespace-nowrap text-muted">{formatDate(today)}</span>
+          <div className="flex items-center gap-2">
+            <span className="num text-[13px] whitespace-nowrap text-muted">{formatDate(today)}</span>
+            {copilotButton}
+          </div>
           <UserMenu groups={menuLinks} />
         </div>
       </header>
       <ConnectionMessage />
-      <main className="flex min-h-0 flex-1 flex-col">
-        <Outlet />
-      </main>
+      <div className="flex min-h-0 flex-1">
+        {/* The page keeps its address and scrolls sideways in its own area where the panel leaves it too little room. */}
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-auto">
+          <Outlet />
+        </main>
+        {copilotPanel}
+      </div>
       <Toaster position="bottom-center" toastOptions={{ className: "font-sans" }} />
     </div>
   );
