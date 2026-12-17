@@ -34,7 +34,7 @@ class ApprovalAnswer(api.Request):
 
     call_id: str
     approved: bool
-    call: dict[str, Any] | None = None
+    call: dict[str, Any]
 
 
 class Message(api.Request):

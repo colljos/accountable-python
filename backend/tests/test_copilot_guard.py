@@ -38,7 +38,7 @@ class TestApproval:
     def approved(
         self, *, call_id: str = "call_1", approved: bool = True, call: dict[str, Any] | None = None
     ) -> Approval:
-        return Approval(call_id, approved, call)
+        return Approval(call_id, approved, call or {"name": "move_deal", "arguments": {"id": 1}})
 
     def test_an_approval_of_that_call_lets_it_run(self):
         assert decide("move_deal", approval=self.approved()) == guard.Run(tools.TOOLS["move_deal"])

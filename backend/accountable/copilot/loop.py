@@ -132,6 +132,9 @@ class Loop:
             async for event in self._steps():
                 yield event
         except ModelProblem as problem:
+            # Keep what was done before the failure, so Try again doesn't propose a change that already ran (Z14, Z27).
+            if self._new:
+                yield Event("done", {"messages": self._new})
             yield warning(problem.kind, self._model_name)
             return
         yield Event("done", {"messages": self._new})
@@ -248,7 +251,10 @@ class Loop:
         last = next((index for index in range(len(self._messages) - 1, -1, -1) if self._is_asking(index)), None)
         if last is None:
             return []
-        answered = {message.get("tool_call_id") for message in self._messages[last + 1 :] if message["role"] == "tool"}
+        after = self._messages[last + 1 :]
+        if any(message["role"] == "user" for message in after):
+            return []  # The teammate moved on with a new question, so those calls are no longer waiting.
+        answered = {message.get("tool_call_id") for message in after if message["role"] == "tool"}
         return [call for call in self._messages[last]["tool_calls"] if call["id"] not in answered]
 
     def _is_asking(self, index: int) -> bool:

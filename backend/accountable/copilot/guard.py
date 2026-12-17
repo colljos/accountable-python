@@ -28,8 +28,8 @@ class Approval:
 
     call_id: str
     approved: bool
-    call: Mapping[str, Any] | None = None
-    """The call as the card showed it, if the browser sends it back, so a changed call can be seen."""
+    call: Mapping[str, Any]
+    """The call as the card showed it, so a call changed since can be seen."""
 
 
 @dataclass(frozen=True)
@@ -113,7 +113,7 @@ def decide(call: Call, *, earlier_calls: int, earlier_changes: int, approval: Ap
 def _answered(call: Call, tool: Tool, approval: Approval | None) -> Decision:
     if approval is None or approval.call_id != call.id:
         return Ask(tool)
-    if approval.call is not None and not _same(call, approval.call):
+    if not _same(call, approval.call):
         return Refuse(ALTERED)
     return Run(tool) if approval.approved else Cancelled(tool)
 

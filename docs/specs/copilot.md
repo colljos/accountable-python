@@ -69,7 +69,7 @@ The Copilot is a panel beside any page where a teammate asks questions about the
   | Limit reached | The key's credit or rate limit is used up | "OpenRouter's limit for this key has been reached. Try again later, or check the key's credit." |
   | Can't reach | OpenRouter doesn't answer or fails | "Couldn't reach OpenRouter. Try again." |
 
-- **Z27.** The conversation stays when a warning shows. The first four need a change by whoever looks after Accountable or, for Too long, New conversation, which the notice offers as a button. For the last two, the notice has a Try again button that sends the last question again. Too long and Limit reached are the token limit the intent speaks of: they're the model provider's limits, and Accountable has no limit on tokens of its own.
+- **Z27.** The conversation stays when a warning shows. The first four need a change by whoever looks after Accountable or, for Too long, New conversation, which the notice offers as a button. For the last two, the notice has a Try again button that sends the last question again. What was done before the problem stays in the conversation, so a change that already ran isn't asked for again. Too long and Limit reached are the token limit the intent speaks of: they're the model provider's limits, and Accountable has no limit on tokens of its own.
 - **Z28.** The route that carries the conversation answers 200 for each problem in Z26 and carries the problem as a warning, never a 4xx or 5xx for something OpenRouter did, so the browser's console stays clear (Q2). A teammate whose own token has ended sees the usual sign-in screen (U6).
 - **Z29.** If the panel can't tell whether the Copilot is set up, it says "Couldn't check Copilot. Try again." and offers Try again (N6).
 

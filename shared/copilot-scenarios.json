@@ -102,6 +102,13 @@
   "refused_connection": [{ "fail": "connect" }],
   "timed_out": [{ "fail": "timeout" }],
   "unreadable": [{ "fail": "garbage" }],
+  "move_deal_then_model_fails": [
+    {
+      "calls": [{ "name": "move_deal", "arguments": { "id": "{{deal_id}}", "body": { "stage": "{{stage}}" } } }]
+    },
+    { "status": 500, "body": { "error": { "message": "Internal error", "code": 500 } } },
+    { "text": "Done. The deal is in its new stage." }
+  ],
   "recovers_after_error": [
     { "status": 500, "body": { "error": { "message": "Internal error", "code": 500 } } },
     { "text": "Here you are, the second time." }

@@ -172,6 +172,41 @@ class TestChanges:
         assert not of_kind(again, "step")
         assert deal_stage_after_first == deal_stage(deal_row, deal) == "negotiation"
 
+    def test_try_again_after_a_warning_does_not_propose_a_change_that_already_ran(
+        self, api, provider, pipeline, deal_row
+    ):
+        deal = pipeline.deals[0]
+        provider.play("move_deal_then_model_fails", deal_id=deal, stage="negotiation")
+        asked = chat(api, [user("Move it")])
+        [proposal] = of_kind(asked, "proposal")
+        messages = [user("Move it"), *of_kind(asked, "done")[0]["messages"]]
+        approval = {"call_id": proposal["call_id"], "approved": True, "call": proposal["call"]}
+        failed = chat(api, messages, approval)
+        assert kinds(failed)[-2:] == ["done", "warning"]
+        messages += of_kind(failed, "done")[0]["messages"]
+        again = chat(api, messages)
+        assert not of_kind(again, "proposal")
+        assert not of_kind(again, "step")
+        assert of_kind(again, "text")
+        assert deal_stage(deal_row, deal) == "negotiation"
+
+    def test_a_call_left_unanswered_is_not_proposed_after_a_new_question(self, api, provider, pipeline):
+        deal = pipeline.deals[0]
+        provider.play("move_deal", deal_id=deal, stage="negotiation")
+        asked = chat(api, [user("Move it")])
+        messages = [user("Move it"), *of_kind(asked, "done")[0]["messages"], user("Never mind")]
+        provider.play("markup")
+        reply = chat(api, messages)
+        assert not of_kind(reply, "proposal")
+        assert of_kind(reply, "text")
+
+    def test_an_approval_without_the_call_it_answers_is_not_accepted(self, api):
+        reply = api.post(
+            "/api/copilot/chat",
+            json={"messages": [user("Move it")], "approval": {"call_id": "call_1", "approved": True}},
+        )
+        assert reply.status_code == 422
+
     def test_a_changed_call_is_refused_and_nothing_is_made(self, api, provider, pipeline, deal_row):
         deal = pipeline.deals[0]
         provider.play("move_deal", deal_id=deal, stage="negotiation")
@@ -189,7 +224,9 @@ class TestChanges:
         provider.play("move_deal", deal_id=deal, stage="negotiation")
         events = chat(api, [user("Move it")])
         messages = [user("Move it"), *of_kind(events, "done")[0]["messages"]]
-        reply = chat(api, messages, {"call_id": "call_other", "approved": True})
+        reply = chat(
+            api, messages, {"call_id": "call_other", "approved": True, "call": {"name": "move_deal", "arguments": {}}}
+        )
         assert of_kind(reply, "proposal")
         assert not of_kind(reply, "step")
         assert deal_stage(deal_row, deal) == "proposal"
