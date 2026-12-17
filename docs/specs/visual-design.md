@@ -67,6 +67,10 @@ The three soft colors mark what's expected rather than what has happened, as the
 
 The small chip shades are an agreed exception to the brand, for small chips only. White text on the brand's Cerulean and Raspberry is 3.96:1 and 3.62:1, below the usual 4.5:1 minimum for small text, and these slightly darker shades reach it at 4.57:1 and 4.56:1 and look almost the same. The pipeline band, the funnel, the pipeline's column headers and the delete buttons keep the exact brand colors, so small white text on their Cerulean and Raspberry fills stays at 3.96:1 and 3.62:1. These fills and their text are the same in both modes, so the same figures, and the same exception, hold in dark mode.
 
+### The Copilot's colors
+
+The Copilot panel adds no token. The panel is in the panel color, the teammate's messages are Primary, Sea Green with Midnight text, and the Copilot's replies and its change cards are ink on the page color. A ticked step has a check in Sea Green text, and a failed, refused or cancelled one has the alert icon in Raspberry text, each with words beside it, so no state shows by color alone. A warning is on the raised surface with the alert icon, its words in ink. Raspberry text stays for errors beside a field. The Copilot button is a page-colored icon button, and Sea Green with Midnight text while the panel is open, as the current section is. Sea Green on a message is a large fill, and its Midnight text is 6.40:1, as on any Sea Green button. The calls it shows are in JetBrains Mono, as identifiers are. The panel's screen is in [copilot.md](copilot.md#screens).
+
 ### Stage, chip and chart colors
 
 | Stage | Fill | Text on it |

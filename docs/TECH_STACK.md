@@ -5,6 +5,8 @@ This project will use the following high level technical stack:
 
 The frontend gets its data from the backend's JSON API. The backend uses SQLAlchemy Core with no raw SQL, apart from turning on row-level security in Postgres-only migrations, and fills a new database with the sample data. Alembic migrations update the tables when they change, so later features don't wipe real data, and they run by themselves when the backend starts.
 
+The Copilot's model comes from OpenRouter, which the backend calls with httpx, using `OPENROUTER_API_KEY` and, optionally, `OPENROUTER_MODEL` (`openrouter/free` by default), both in `.env` on your own computer and in Render's settings for the shared app. The key never reaches the browser. The Copilot reads and changes records only through the app's own API, with the teammate's token. The tests use a stand-in model provider on this computer and never reach OpenRouter.
+
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts, the drag-and-drop pipeline and signing in. Don't hand-roll what a mature library does well.
 
 Accountable runs two ways:

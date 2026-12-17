@@ -19,7 +19,10 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 ### Keys and settings
 
 - The browser holds only the Supabase URL and the publishable key. The database password, inside `DATABASE_URL`, stays on the server.
-- The three settings live in `.env` on this computer and in Render's own settings for the shared app. `.env` stays out of git, `render.yaml` names the settings without their values, and gitleaks allows a key in `.env` and nowhere else. CI uses no secrets.
+- The three settings live in `.env` on this computer and in Render's own settings for the shared app, as do the two optional OpenRouter ones, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (C12). `.env` stays out of git, `render.yaml` names the settings without their values, and gitleaks allows a key in `.env` and nowhere else. CI uses no secrets.
+- The OpenRouter key is a secret that stays in the backend. It's never in a reply, a page, the built frontend, a log or an error message, and the backend never sends the teammate's token to OpenRouter. What the teammate types, and what the Copilot reads to answer, is sent to OpenRouter and its model's provider and nowhere else, only while a question is being answered (Z22, Z24).
+- The Copilot reaches the data only through the API's own routes, with the request's own token, so it has no more access than the teammate has. `backend/accountable/copilot/` imports no tables, no database code and no other area. What it may read and change is a fixed list that the backend checks before any call, whatever the model says or a record's text tells it, and a change runs only with the teammate's approval of that very call (Z16, Z19).
+- `OPENROUTER_BASE_URL` says where model calls go, and only the tests set it, to the stand-in provider (Z25). It's not in `render.yaml`, so the shared app can't be pointed anywhere but OpenRouter, where the key would otherwise go.
 - The company settings ([B1](settings.md#company-settings)) are the team's data, not keys or configuration. They hold no secrets, live in the database with the records, and are never read from `.env`.
 - The app never uses Supabase's secret key. The backend reaches the database through `DATABASE_URL`, and checks tokens with the public keys.
 

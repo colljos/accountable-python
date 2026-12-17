@@ -370,6 +370,8 @@ All routes are under `/api` and use JSON. Every route needs a valid token in the
 | `POST /products` | Add, active |
 | `GET /products/{id}` | One product |
 | `PATCH /products/{id}` | Edit the fields sent. `active` set to false archives the product, and set to true restores it. |
+| `GET /copilot` | `{"ready": true, "model": "openrouter/free"}`, or `{"ready": false, "model": ..., "problem": "no_key"}` when `OPENROUTER_API_KEY` isn't set. Never carries the key, and makes no call to OpenRouter (Z23, Z26) |
+| `POST /copilot/chat` | Body: `messages`, the conversation so far as the browser holds it, and `approval`, null or `{"call_id", "approved"}` for the change card just answered. Replies with a stream of events (below) |
 | `GET /search?q=` | Up to 5 organizations, contacts, deals and active products whose names hold `q`, with a count for each kind (K1 to K5). `q` is 1 to 100 characters once the spaces at its ends are gone. |
 | `GET /settings` | The company settings, with who last changed them and when (B9), the logo's type, width and height, or null with no logo, and `opening_balance_cents` and `opening_balance_on`, both null with no opening balance |
 | `PATCH /settings` | Change the settings sent. The checks apply to the settings as they'd be after the save (B5), so while no company name is saved, a save that leaves it out is refused. `logo` is the file's bytes in base64, or null to remove it, so the request stays JSON. `opening_balance_cents` is a whole number and `opening_balance_on` a `YYYY-MM-DD` date, and both null removes the opening balance (B23, B24) |
@@ -425,6 +427,22 @@ The local copy also has these two, which need no token and which the shared app 
 Signing in to the shared app goes from the browser straight to Supabase Auth, so it has no route here.
 
 `DELETE /organizations/{id}` and `DELETE /deals/{id}` get a 409 while another area's records hold the record (D4), such as `{"detail": "This deal has 2 quotes and 1 invoice, so it can't be deleted."}`, and their `delete-impact` replies carry `held_by`, a list of `{"noun": "quote", "count": 2}`, empty when nothing holds the record. Contacts are never held, so theirs doesn't.
+
+**The Copilot's chat route.** `POST /api/copilot/chat` is the one place the Copilot's model is called, and it works on what the request carries, since the backend keeps no conversation (Z31). It checks the token and the body as every route does, then runs the loop: it asks the model through OpenRouter's chat completions with the Copilot's fixed tools, runs each read the model asks for, and stops at the first change, at the model's answer, or at one of Z20's limits. The reply is `application/x-ndjson`, one JSON object a line, sent as each thing happens:
+
+| Event | Carries |
+|---|---|
+| `step` | `call_id`, the words for the step, `method` and `path`, shown as working (Z7) |
+| `step_done` | `call_id`, `ok`, and for a failed call the API's own message |
+| `refused` | The words for what was refused and why (Z17 to Z19), with no call made |
+| `proposal` | `call_id`, the button's name, the change in plain words, and the call, so the browser can send it back with `approval` (Z13, Z16) |
+| `text` | The Copilot's reply, as plain text (Z6) |
+| `warning` | One of `no_key`, `bad_key`, `bad_model`, `too_long`, `limit_reached` or `unreachable`, with the words in Z26 (Z28) |
+| `done` | The conversation's new messages, which the browser adds to its own |
+
+Each call the loop makes goes through the app itself, in the same process, as a request with the teammate's own `Authorization` header, so it meets every check a browser's request does: the token's, the body's size, the area's rules and its posting to the books. The loop uses no table, no database code and no other area's code. It runs a tool only if it's in the fixed list of Z8 and Z10, and for a change only if `approval` approves that `call_id` and the call is the one proposed. Anything else is a `refused` event. The route answers 200 whatever OpenRouter does, as `warning` events, so a failure on its side never shows in the browser as an error (Z28). The key and the token are in no event and no log, and neither is what was said (Z22).
+
+OpenRouter's answers become warnings by their status and words: 401 and 403 are `bad_key`, a 404 or a 400 about the model or about tools are `bad_model`, a 400 about the context's length are `too_long`, 402 and 429 are `limit_reached`, and a failure to connect, a timeout of 60 seconds or a 5xx is `unreachable`. A reply the loop can't read is `unreachable` too.
 
 Each area's routes start with words of its own after `/api`, such as `/api/products` or `/api/settings`, never another area's, so `main.py` can give a field error the messages of the area whose route it reached. A later area's lists for a deal or an organization go under its own words, such as `/api/bills?organization_id=7`, not under `/api/organizations`. Routes that belong to no area, such as `/api/search`, have messages of their own or none.
 
