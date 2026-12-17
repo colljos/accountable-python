@@ -60,7 +60,9 @@ export function Shell({ sections, search, menuLinks, copilotButton, copilotPanel
       <div className="flex min-h-0 flex-1">
         {/* The page keeps its address and scrolls sideways in its own area where the panel leaves it too little room. */}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-auto">
-          <Outlet />
+          <div className="flex min-h-0 min-w-[1240px] flex-1 flex-col">
+            <Outlet />
+          </div>
         </main>
         {copilotPanel}
       </div>

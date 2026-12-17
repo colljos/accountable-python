@@ -561,4 +561,6 @@ def billing(api, make) -> Billing:
 @pytest.fixture
 def open_deal(billing, make) -> int:
     """A deal in Proposal for Harbor & Pine, with Sam Carter as its main contact, which can take quotes."""
-    return make.deal("Renewal", stage="proposal", organization_id=billing.organization, main_contact_id=billing.contact)
+    return make.deal(
+        "Renewal", stage="negotiation", organization_id=billing.organization, main_contact_id=billing.contact
+    )

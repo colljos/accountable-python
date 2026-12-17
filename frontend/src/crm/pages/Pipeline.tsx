@@ -7,13 +7,13 @@ import { useToday } from "../../lib/useToday";
 import { Board } from "../board/Board";
 import { boardTotals } from "../deals";
 import { DealForm } from "../forms/DealForm";
-import { useDeals, useMoveDeal, type Stage } from "../queries";
+import { useDeals, useMoveDeal } from "../queries";
 
 export function Pipeline() {
   const deals = useDeals();
   const move = useMoveDeal();
   const today = useToday();
-  const [adding, setAdding] = useState<Stage | null>(null);
+  const [adding, setAdding] = useState(false);
 
   // Left out until the deals arrive, because $0 would read as a real figure.
   const totals = deals.data && boardTotals(deals.data);
@@ -42,13 +42,13 @@ export function Pipeline() {
         )}
       </PageHeader>
       <LoadFailed onPage keeping={deals.data !== undefined} error={deals.error} onRetry={() => deals.refetch()} />
-      {deals.data && <Board deals={deals.data} today={today} onMove={move.mutate} onAdd={setAdding} />}
+      {deals.data && <Board deals={deals.data} today={today} onMove={move.mutate} onAdd={() => setAdding(true)} />}
       {deals.data?.length === 0 && (
         <div className="absolute inset-x-0 top-1/2 flex justify-center">
           <p className="text-muted">No deals yet. Add the first one.</p>
         </div>
       )}
-      {adding && <DealForm defaultStage={adding} onClose={() => setAdding(null)} />}
+      {adding && <DealForm onClose={() => setAdding(false)} />}
     </div>
   );
 }

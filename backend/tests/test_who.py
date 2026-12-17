@@ -126,7 +126,7 @@ def test_a_save_that_alters_nothing_isnt_a_change(records, as_, path, key, same)
 
 def test_a_stage_change_in_the_form_records_who_made_it(records, as_):
     deal = records["deal"]
-    reply = as_(DANA).patch(f"{DEALS}/{deal}", json={"stage": "proposal"}).json()
+    reply = as_(DANA).patch(f"{DEALS}/{deal}", json={"stage": "qualified"}).json()
     assert authorship(reply)[2:] == (named(DANA), LATER_TEXT)
     entry = as_(DANA).get(f"{DEALS}/{deal}/timeline").json()["entries"][0]
     assert (entry["kind"], entry["created_by"]) == ("stage_change", named(DANA))
@@ -186,6 +186,8 @@ def test_ticking_and_unticking_a_follow_up_records_who_did_it(records, as_):
 def test_a_won_deals_contact_is_changed_by_whoever_won_it(records, as_, how):
     deal = records["deal"]
     client = as_(DANA)
+    for stage in ("qualified", "proposal", "negotiation"):
+        client.post(f"{DEALS}/{deal}/move", json={"stage": stage, "before_deal_id": None})
     if how == "move":
         client.post(f"{DEALS}/{deal}/move", json={"stage": "won", "before_deal_id": None})
     else:
@@ -195,7 +197,7 @@ def test_a_won_deals_contact_is_changed_by_whoever_won_it(records, as_, how):
     assert authorship(contact) == (named(ALEX), NOW_TEXT, named(DANA), LATER_TEXT)
 
 
-def test_a_deal_added_at_won_makes_its_contact_a_customer_by_whoever_added_it(records, as_):
+def test_a_deal_cant_be_added_anywhere_but_new(records, as_):
     body = {
         "name": "Won at once",
         "organization_id": records["organization"],
@@ -203,9 +205,11 @@ def test_a_deal_added_at_won_makes_its_contact_a_customer_by_whoever_added_it(re
         "stage": "won",
         "value": 500,
     }
-    as_(DANA).post(DEALS, json=body)
+    reply = as_(DANA).post(DEALS, json=body)
+    assert reply.status_code == 422
+    assert reply.json()["fields"] == {"stage": "A new deal starts in New."}
     contact = as_(DANA).get(f"{CONTACTS}/{records['contact']}").json()
-    assert authorship(contact)[2:] == (named(DANA), LATER_TEXT)
+    assert contact["status"] != "customer"
 
 
 def test_blanked_links_keep_who_last_changed_them_and_when(records, as_):

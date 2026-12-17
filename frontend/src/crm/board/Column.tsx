@@ -81,15 +81,17 @@ export const Column = memo(function Column({
             Expected {money(totals.expected)}
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => onAdd(stage)}
-          aria-label={`Add deal to ${STAGE_NAMES[stage]}`}
-          className="mt-auto flex w-fit items-center gap-1 rounded text-[14px] leading-5 font-semibold underline underline-offset-[3px]"
-        >
-          <Icon name="plus" size={15} />
-          Add deal
-        </button>
+        {stage === "new" && (
+          <button
+            type="button"
+            onClick={() => onAdd(stage)}
+            aria-label={`Add deal to ${STAGE_NAMES[stage]}`}
+            className="mt-auto flex w-fit items-center gap-1 rounded text-[14px] leading-5 font-semibold underline underline-offset-[3px]"
+          >
+            <Icon name="plus" size={15} />
+            Add deal
+          </button>
+        )}
       </div>
       {/* The droppable sits inside the scroller, because dnd-kit only auto-scrolls a droppable's ancestors. */}
       <div

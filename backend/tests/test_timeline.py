@@ -26,7 +26,7 @@ def test_deal_timeline_shows_its_activities_and_stage_changes(api, make):
 
 def test_contact_timeline_adds_the_deals_where_they_are_the_main_contact(api, make):
     contact = make.contact()
-    theirs = make.deal(main_contact_id=contact)
+    theirs = make.deal(stage="qualified", main_contact_id=contact)
     someone_elses = make.deal("Not theirs")
     make.activity(contact_id=contact, description="On the contact", occurred_at=NOW - timedelta(days=3))
     make.activity(deal_id=theirs, description="On their deal", occurred_at=NOW - timedelta(days=2))
@@ -34,7 +34,7 @@ def test_contact_timeline_adds_the_deals_where_they_are_the_main_contact(api, ma
     api.post(f"/api/deals/{theirs}/move", json={"stage": "proposal"})
 
     assert descriptions(api, f"/api/contacts/{contact}") == [
-        "Moved from New to Proposal",
+        "Moved from Qualified to Proposal",
         "On their deal",
         "On the contact",
     ]

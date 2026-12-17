@@ -1258,3 +1258,9 @@ The Copilot is built as the plan has it: a Copilot button in the top bar opens a
 - A step still working when a reply ends, by Stop or a failure, shows as failed with "Stopped before it finished."
 - At either limit the loop answers the calls it didn't make as not made, then stops with the Copilot's own words, so the conversation stays valid for the next message.
 - The frontend layout test lets `copilot/stream.ts` call `fetch`, because it reads its reply a line at a time, which `api()` can't.
+
+## Stage moves: one at a time
+
+A deal now moves one stage at a time (S10 in `specs/deals.md`): from New only to Qualified, from Qualified to New or Proposal, from Proposal to Qualified or Negotiation, from Negotiation to Proposal, Won or Lost, and from Won only back to Negotiation. A lost deal can't move, so Lost to Won is refused too. The rule lives in `crm/rules.py` (`MOVES`, `refuse_unless_allowed`), so the board, the deal form, the Copilot and the API all follow it, and a refused move is a 409 with the reason. A new deal must start in New (S8), so only the New column has an Add deal button. A quote can only be accepted while its deal is in Negotiation (Q23). On the board, a card dropped further away stays put and a message says why; the deal form offers only the stages the deal can go to.
+
+The sample data's lost deals now walk through Negotiation first, and the tests that jumped a deal straight to Won, Lost or another stage now start the deal one step away. The new Lost deals mean a lost deal's furthest funnel stage is always Negotiation.

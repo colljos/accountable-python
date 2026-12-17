@@ -35,7 +35,7 @@ async function readJson<T>(request: APIRequestContext, path: string) {
 async function acceptedQuote(request: APIRequestContext, name: string) {
   const set = await request.patch(`${API}/settings`, { data: { tax_label: "Sales tax", tax_rate: "8.875" } });
   expect(set.ok()).toBe(true);
-  const { deal } = await addLinkedDeal(request, name, { stage: "proposal" });
+  const { deal } = await addLinkedDeal(request, name, { stage: "negotiation" });
   const license = await addProduct(request, `${name} license`, { unit_price_cents: 5000 });
   const support = await addProduct(request, `${name} support`, { unit_price_cents: 360000 });
   const training = await addProduct(request, `${name} training`, { unit_price_cents: 125000 });

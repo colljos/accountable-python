@@ -360,13 +360,14 @@ def _won_walks(today: date) -> list[Walk]:
 
 
 def _lost_walks(today: date) -> list[Walk]:
+    # A deal is lost from Negotiation only (S10), so every lost deal walked the whole way there first.
     walks = []
-    for number, (value, months_back, day, reached) in reversed(list(enumerate(LOSSES))):
+    for number, (value, months_back, day, _reached) in reversed(list(enumerate(LOSSES))):
         close_date = add_months(today, -months_back, day)
         close_date = min(close_date, today)
         organization, contact = CLOSED_CLIENTS[(number * 2 + 5) % len(CLOSED_CLIENTS)]
         name = CLOSED_NAMES[(number * 3 + 1) % len(CLOSED_NAMES)]
-        walks.append(Walk(name, organization, contact, value, close_date, [*path_to(reached), "lost"], close_date))
+        walks.append(Walk(name, organization, contact, value, close_date, [*rules.OPEN_STAGES, "lost"], close_date))
     return walks
 
 

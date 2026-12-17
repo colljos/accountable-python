@@ -147,11 +147,14 @@ test.describe("with a small known dataset", () => {
     await knownData(request);
     await page.goto("/");
     const funnel = section(page, "Sales funnel");
-    // Every deal counts for New, and a deal added at Won counts all the way down.
+    // Every deal counts for New, every deal but the one still in New counts for Qualified and
+    // Proposal, and a win or a loss walked through Negotiation on its way.
     await expect(funnel.getByText("$68,000")).toBeVisible();
-    await expect(funnel.getByText("$49,000", { exact: true })).toHaveCount(2);
-    // $58,000 of $68,000 reached Qualified, and $49,000 of $58,000 reached Negotiation.
-    await expect(funnel.getByText("85%")).toBeVisible();
+    await expect(funnel.getByText("$67,000", { exact: true })).toHaveCount(2);
+    await expect(funnel.getByText("$58,000", { exact: true })).toHaveCount(1);
+    await expect(funnel.getByText("$49,000", { exact: true })).toHaveCount(1);
+    // $67,000 of $68,000 reached Qualified, and $49,000 of $58,000 won.
+    await expect(funnel.getByText("99%")).toBeVisible();
     await expect(funnel.getByText("84%")).toBeVisible();
     for (const stage of ["New", "Qualified", "Proposal", "Negotiation", "Won"]) {
       await expect(funnel.getByText(stage, { exact: true })).toBeVisible();
@@ -231,7 +234,7 @@ test.describe("with a small known dataset", () => {
     request,
   }) => {
     const links = await dealFor(request)();
-    const deal = await addDeal(request, "About to win", { ...links, value: 2500 });
+    const deal = await addDeal(request, "About to win", { ...links, value: 2500, stage: "negotiation" });
 
     await page.goto("/");
     await expect(page.getByTestId("revenue-this-month")).toHaveText("$0");

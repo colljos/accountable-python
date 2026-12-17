@@ -12,6 +12,30 @@ export const STAGE_NAMES: Record<Stage, string> = {
   lost: "Lost",
 };
 
+/** Where a deal can go from each stage, as the backend allows it (S10). */
+const MOVES: Record<Stage, Stage[]> = {
+  new: ["qualified"],
+  qualified: ["new", "proposal"],
+  proposal: ["qualified", "negotiation"],
+  negotiation: ["proposal", "won", "lost"],
+  won: ["negotiation"],
+  lost: [],
+};
+
+export function canMove(from: Stage, to: Stage): boolean {
+  return from === to || MOVES[from].includes(to);
+}
+
+/** The stages a deal in this one can be put in, in the board's order, its own included. */
+export function allowedStages(current: Stage): Stage[] {
+  return STAGES.filter((stage) => canMove(current, stage));
+}
+
+export function refusedMove(from: Stage, to: Stage): string {
+  if (from === "lost") return `A lost deal stays lost, so it can't go from Lost to ${STAGE_NAMES[to]}.`;
+  return `A deal moves one stage at a time, so it can't go from ${STAGE_NAMES[from]} to ${STAGE_NAMES[to]}.`;
+}
+
 export function isOpen(stage: Stage): boolean {
   return OPEN_STAGES.includes(stage);
 }

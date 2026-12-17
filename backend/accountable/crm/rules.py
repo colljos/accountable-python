@@ -20,6 +20,32 @@ CLOSED_STAGES = STAGES[4:]
 
 STAGE_NAMES = {stage: stage.capitalize() for stage in STAGES}
 
+
+class MoveRefused(Exception):
+    """A deal can't make this move. The message says why, in words for the person."""
+
+
+# Where a deal can go from each stage (S10): one step along or back, a deal closes from Negotiation
+# as Won or Lost, a Won deal can be reopened to Negotiation, and a Lost deal stays lost.
+MOVES = {
+    "new": ["qualified"],
+    "qualified": ["new", "proposal"],
+    "proposal": ["qualified", "negotiation"],
+    "negotiation": ["proposal", "won", "lost"],
+    "won": ["negotiation"],
+    "lost": [],
+}
+
+
+def refuse_unless_allowed(from_stage: str, to_stage: str) -> None:
+    if from_stage == to_stage or to_stage in MOVES[from_stage]:
+        return
+    start, end = STAGE_NAMES[from_stage], STAGE_NAMES[to_stage]
+    if from_stage == "lost":
+        raise MoveRefused(f"A lost deal stays lost, so it can't go from Lost to {end}.")
+    raise MoveRefused(f"A deal moves one stage at a time, so it can't go from {start} to {end}.")
+
+
 USUAL_PROBABILITY = {
     "new": 5,
     "qualified": 20,
@@ -116,6 +142,7 @@ def change_stage(
     deal = conn.execute(select(deals).where(deals.c.id == deal_id)).one()
     if new_stage == deal.stage:
         return StageResult()
+    refuse_unless_allowed(deal.stage, new_stage)
 
     conn.execute(
         insert(stage_changes).values(

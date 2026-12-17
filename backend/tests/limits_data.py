@@ -107,7 +107,6 @@ def _crm_and_products(
     deal_ids = []
     for number in range(DEALS):
         stage = STAGE_SHARE[number]
-        steps = [*rules.OPEN_STAGES[: 1 + number % 4]]
         close = (
             today - timedelta(days=number % 330)
             if stage in rules.CLOSED_STAGES
@@ -127,12 +126,10 @@ def _crm_and_products(
             now=now,
             user_id=users.teammate(number),
         )
-        path = [
-            step
-            for step in steps[1:]
-            if stage not in rules.OPEN_STAGES or rules.OPEN_STAGES.index(step) <= rules.OPEN_STAGES.index(stage)
-        ]
-        for step in [*path, stage]:
+        # One stage at a time (S10), and a closed deal reached Negotiation first.
+        reached = rules.OPEN_STAGES.index(stage) if stage in rules.OPEN_STAGES else len(rules.OPEN_STAGES) - 1
+        walk = rules.OPEN_STAGES[1 : reached + 1]
+        for step in walk if stage in rules.OPEN_STAGES else [*walk, stage]:
             rules.change_stage(
                 conn,
                 deal_id,

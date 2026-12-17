@@ -118,13 +118,13 @@ def test_it_ignores_the_organization_and_contact_the_deal_has_now(billing, quote
 
 def test_a_blank_contact_or_email_is_left_out(billing, make):
     contact = make.contact("Robin Hale")
-    deal = make.deal("No email", stage="proposal", organization_id=billing.organization, main_contact_id=contact)
+    deal = make.deal("No email", stage="negotiation", organization_id=billing.organization, main_contact_id=contact)
     sent = quote_with(billing, deal)
     accepted = billing.api.post(f"/api/quotes/{sent['id']}/accept", json={}).json()["quote"]
     assert made(billing, accepted)["bill_to"] == "Harbor & Pine\nAttn: Robin Hale"
     with db.writing() as conn:
         bare = insert_row(conn, organizations, name="Bare Ltd")
-    bare_deal = make.deal("Bare", stage="proposal", organization_id=bare)
+    bare_deal = make.deal("Bare", stage="negotiation", organization_id=bare)
     sent = quote_with(billing, bare_deal)
     accepted = billing.api.post(f"/api/quotes/{sent['id']}/accept", json={}).json()["quote"]
     assert made(billing, accepted)["bill_to"] == "Bare Ltd"

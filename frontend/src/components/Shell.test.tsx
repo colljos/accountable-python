@@ -86,6 +86,11 @@ describe("the Copilot's panel", () => {
     expect(panel.previousElementSibling).toBe(screen.getByRole("main"));
     expect(screen.getByRole("main").className).toContain("overflow-x-auto");
   });
+
+  it("keeps the page at its full width, so a narrower area scrolls instead of squashing it", () => {
+    openAt("/");
+    expect(screen.getByRole("main").firstElementChild?.className).toContain("min-w-[1240px]");
+  });
 });
 
 describe("the top bar", () => {

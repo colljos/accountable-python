@@ -62,7 +62,7 @@ async function lineOf(request: APIRequestContext, name: string, quantity = 1) {
 
 /** A sent quote on a new deal in Proposal, for tests that need one of their own. */
 async function sentQuoteOnANewDeal(request: APIRequestContext, name: string) {
-  const { deal, contact } = await addLinkedDeal(request, name, { stage: "proposal" });
+  const { deal, contact } = await addLinkedDeal(request, name, { stage: "negotiation" });
   const quote = await sendQuote(request, (await addQuote(request, deal.id, [await lineOf(request, LICENSE, 3)])).id);
   return { deal, contact, quote };
 }
@@ -177,7 +177,7 @@ test("accepting wins the deal at the quote's value, declines its other sent quot
   const quotes = page.getByRole("region", { name: "Quotes" });
   await expect(quotes.getByRole("listitem").filter({ hasText: other.number })).toContainText("Declined");
   await expect(quotes.getByRole("listitem").filter({ hasText: chosen.number })).toContainText("Accepted");
-  await expect(page.getByTestId("timeline-entry").first()).toContainText("Moved from Proposal to Won");
+  await expect(page.getByTestId("timeline-entry").first()).toContainText("Moved from Negotiation to Won");
   await expect(page.getByTestId("timeline-entry").first()).toContainText(`by ${SIGNED_IN.name}`);
 
   const reply = await request.get(`${API}/contacts/${contact.id}`);

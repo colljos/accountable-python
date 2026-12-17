@@ -56,7 +56,7 @@ async function recordPaths(request: APIRequestContext) {
 
 /** A draft on a deal of its own, with two lines from the sample price list. */
 async function addDraft(request: APIRequestContext, name: string) {
-  const { deal } = await addLinkedDeal(request, name, { stage: "proposal" });
+  const { deal } = await addLinkedDeal(request, name, { stage: "negotiation" });
   const product = await findProduct(request, "Standard license, per user per year");
   const line = { product_id: product.id, quantity: 2, unit_price_cents: product.unit_price_cents };
   return addQuote(request, deal.id, [line, line]);
@@ -106,7 +106,7 @@ test("the top bar's sections show their icons from 1536px wide, and only their l
 });
 
 test("a walk through every screen and main action logs no console errors", async ({ page, request }) => {
-  const { deal, contact, organization } = await addLinkedDeal(request, "Walked");
+  const { deal, contact, organization } = await addLinkedDeal(request, "Walked", { stage: "negotiation" });
   // From a supplier of its own, because a bill holds its organization, whose delete would then be refused.
   const supplier = await addOrganization(request, "Walked Supplies");
   const bill = await addBill(request, { organization_id: supplier.id, bill_number: "WALK-1" });

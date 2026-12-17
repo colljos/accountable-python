@@ -317,10 +317,13 @@ test("from an empty database, the first organization, contact, deal, product, bi
 
   // An invoice needs a won deal (V4).
   await page.getByRole("link", { name: "First deal" }).first().click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("dialog").getByLabel("Stage").selectOption("won");
-  await page.getByRole("dialog").getByRole("button", { name: "Save deal" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // A deal moves one stage at a time, so it's walked from New to Won.
+  for (const stage of ["qualified", "proposal", "negotiation", "won"]) {
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("dialog").getByLabel("Stage").selectOption(stage);
+    await page.getByRole("dialog").getByRole("button", { name: "Save deal" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
   await page.getByRole("region", { name: "Invoices" }).getByRole("button", { name: "New invoice" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Draft invoice" })).toBeVisible();
   await addFirstProduct(page, "Add line");

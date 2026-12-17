@@ -103,14 +103,35 @@ type DealFields = {
   close_date?: string;
 };
 
-export function addDeal(request: APIRequestContext, name: string, fields: DealFields) {
-  return post<{ id: number; name: string }>(request, "/deals", {
+const OPEN_PATH = ["new", "qualified", "proposal", "negotiation"];
+
+/**
+ * A new deal can only start in New and moves one stage at a time, so a deal wanted at a later
+ * stage is added in New and walked there through the form's route, which puts it at the top of
+ * each column it enters, as adding it there would have. A closed deal's close date is set last,
+ * because winning or losing makes it today.
+ */
+export async function addDeal(request: APIRequestContext, name: string, fields: DealFields) {
+  const { stage = "new", ...given } = fields;
+  const deal = await post<{ id: number; name: string }>(request, "/deals", {
     name,
     value: 10000,
     stage: "new",
     close_date: isoDay(30),
-    ...fields,
+    ...given,
   });
+  const closed = stage === "won" || stage === "lost";
+  const path = closed ? [...OPEN_PATH.slice(1), stage] : OPEN_PATH.slice(1, OPEN_PATH.indexOf(stage) + 1);
+  for (const step of path) await patchDeal(request, deal.id, { stage: step });
+  if (closed && given.close_date) {
+    await patchDeal(request, deal.id, { close_date: given.close_date });
+  }
+  return deal;
+}
+
+async function patchDeal(request: APIRequestContext, id: number, data: object) {
+  const reply = await request.patch(`${API}/deals/${id}`, { data });
+  if (!reply.ok()) throw new Error(`PATCH /deals/${id} failed: ${reply.status()} ${await reply.text()}`);
 }
 
 export function addActivity(request: APIRequestContext, values: object) {

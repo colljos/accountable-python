@@ -59,15 +59,15 @@ test("dragging to another column changes the stage and probability, and the Deal
   await page.goto("/pipeline");
   await expect(card(page, "Moving deal")).toContainText("5%");
 
-  await dropAtEnd(page, "Moving deal", "negotiation");
+  await dropAtEnd(page, "Moving deal", "qualified");
 
-  await expect(column(page, "negotiation").locator('[data-deal="Moving deal"]')).toContainText("70%");
+  await expect(column(page, "qualified").locator('[data-deal="Moving deal"]')).toContainText("20%");
   await expect(column(page, "new").locator("[data-deal]")).toHaveCount(0);
 
   await page.goto("/deals?q=moving");
   const row = page.getByRole("row", { name: /Moving deal/ });
-  await expect(row).toContainText("Negotiation");
-  await expect(row).toContainText("70%");
+  await expect(row).toContainText("Qualified");
+  await expect(row).toContainText("20%");
 });
 
 test("a card dropped at the top, middle or bottom of a column stays there after a refresh", async ({
@@ -75,9 +75,7 @@ test("a card dropped at the top, middle or bottom of a column stays there after 
   request,
 }) => {
   const links = await threeInProposal(request);
-  await addDeal(request, "Top", links);
-  await addDeal(request, "Middle", links);
-  await addDeal(request, "Bottom", links);
+  for (const name of ["Top", "Middle", "Bottom"]) await addDeal(request, name, { ...links, stage: "qualified" });
   await page.goto("/pipeline");
   await expect(card(page, "A")).toBeVisible();
 
@@ -112,7 +110,8 @@ test("a card moved higher or lower in its own column stays there, with no entry"
 
   const deals = await (await request.get(`${API}/deals`)).json();
   const timeline = await (await request.get(`${API}/deals/${deals[0].id}/timeline`)).json();
-  expect(timeline.total).toBe(0);
+  // Only the two moves that brought the deal to Proposal, and none from dragging it within its column.
+  expect(timeline.total).toBe(2);
 });
 
 test("holding a card near the bottom of a long column scrolls it", async ({ page, request }) => {
@@ -122,7 +121,7 @@ test("holding a card near the bottom of a long column scrolls it", async ({ page
   for (let number = 0; number < 12; number += 1) {
     await addDeal(request, `Filler ${number}`, { ...links, stage: "lost", close_date: isoDay(-1) });
   }
-  await addDeal(request, "Scroller", links);
+  await addDeal(request, "Scroller", { ...links, stage: "negotiation" });
 
   await page.goto("/pipeline");
   const list = page.getByTestId("cards-lost");
@@ -151,7 +150,7 @@ test.describe("cards slide apart while one is dragged", () => {
     request,
   }) => {
     const links = await threeInProposal(request);
-    await addDeal(request, "Mover", links);
+    await addDeal(request, "Mover", { ...links, stage: "qualified" });
     await page.goto("/pipeline");
     await expect(card(page, "A")).toBeVisible();
     const [a, b, c] = [await top(page, "A"), await top(page, "B"), await top(page, "C")];
@@ -216,7 +215,7 @@ test.describe("cards slide apart while one is dragged", () => {
     request,
   }) => {
     const links = await threeInProposal(request);
-    await addDeal(request, "Lander", links);
+    await addDeal(request, "Lander", { ...links, stage: "qualified" });
     await page.goto("/pipeline");
     await expect(card(page, "A")).toBeVisible();
 
@@ -242,7 +241,7 @@ test.describe("cards slide apart while one is dragged", () => {
 
     const frames = await page.evaluate(() => (window as unknown as { frames_: string[] }).frames_);
     expect(frames.length).toBeGreaterThan(5);
-    expect(frames).not.toContain("column-new");
+    expect(frames).not.toContain("column-qualified");
     expect(frames.at(-1)).toBe("column-proposal");
   });
 
@@ -285,7 +284,7 @@ test("a card dropped in an empty column lands there", async ({ page, request }) 
 });
 
 test("board and column figures change before a delayed server reply arrives", async ({ page, request }) => {
-  await addLinkedDeal(request, "Figures", { value: 1010, stage: "new" });
+  await addLinkedDeal(request, "Figures", { value: 1010, stage: "proposal" });
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -297,15 +296,15 @@ test("board and column figures change before a delayed server reply arrives", as
 
   await page.goto("/pipeline");
   await expect(page.getByTestId("board-value")).toHaveText("$1,010");
-  await expect(page.getByTestId("board-expected")).toHaveText("$51");
-  await expect(column(page, "new").getByTestId("column-count")).toHaveText("1");
-  await expect(column(page, "new").getByTestId("column-expected")).toHaveText("Expected $51");
+  await expect(page.getByTestId("board-expected")).toHaveText("$404");
+  await expect(column(page, "proposal").getByTestId("column-count")).toHaveText("1");
+  await expect(column(page, "proposal").getByTestId("column-expected")).toHaveText("Expected $404");
 
   await dropAtEnd(page, "Figures", "negotiation");
 
   await expect(page.getByTestId("board-expected")).toHaveText("$707");
-  await expect(column(page, "new").getByTestId("column-count")).toHaveText("0");
-  await expect(column(page, "new").getByTestId("column-value")).toHaveText("$0");
+  await expect(column(page, "proposal").getByTestId("column-count")).toHaveText("0");
+  await expect(column(page, "proposal").getByTestId("column-value")).toHaveText("$0");
   await expect(column(page, "negotiation").getByTestId("column-count")).toHaveText("1");
   await expect(column(page, "negotiation").getByTestId("column-value")).toHaveText("$1,010");
   await expect(column(page, "negotiation").getByTestId("column-expected")).toHaveText("Expected $707");
@@ -335,11 +334,11 @@ test("a failed save returns the card and says so", async ({ page, request, expec
   );
   await page.goto("/pipeline");
 
-  await dropAtEnd(page, "Stuck", "proposal");
+  await dropAtEnd(page, "Stuck", "qualified");
 
   await expect(page.getByText("Couldn't move that deal, so it's back where it was.")).toBeVisible();
   await expect(column(page, "new").locator('[data-deal="Stuck"]')).toBeVisible();
-  await expect(column(page, "proposal").locator("[data-deal]")).toHaveCount(0);
+  await expect(column(page, "qualified").locator("[data-deal]")).toHaveCount(0);
 });
 
 /** Holds every move back until told to go, so a second drop lands while the first is still saving. */
@@ -374,8 +373,8 @@ async function leaveTheBoardFor(page: Page, section: string) {
 
 test.describe("moves that overlap", () => {
   test("two drops in a row each show their message", async ({ page, request }) => {
-    await addLinkedDeal(request, "First win");
-    await addLinkedDeal(request, "First loss");
+    await addLinkedDeal(request, "First win", { stage: "negotiation" });
+    await addLinkedDeal(request, "First loss", { stage: "negotiation" });
     const release = await holdMoves(page);
     await page.goto("/pipeline");
 
@@ -396,11 +395,11 @@ test.describe("moves that overlap", () => {
   }) => {
     expectConsoleError(/status of 500.*\/api\/deals\/\d+\/move/);
     await addLinkedDeal(request, "Bounced");
-    await addLinkedDeal(request, "Landed");
+    await addLinkedDeal(request, "Landed", { stage: "negotiation" });
     const release = await holdMoves(page, (call) => (call === 1 ? "fail" : "save"));
     await page.goto("/pipeline");
 
-    await dropAtEnd(page, "Bounced", "proposal");
+    await dropAtEnd(page, "Bounced", "qualified");
     await dropAtEnd(page, "Landed", "lost");
     release();
 
@@ -416,18 +415,18 @@ test.describe("moves that overlap", () => {
     expectConsoleError,
   }) => {
     expectConsoleError(/status of 500.*\/api\/deals\/\d+\/move/);
-    await addLinkedDeal(request, "Stayed");
-    await addLinkedDeal(request, "Bounced late");
+    await addLinkedDeal(request, "Stayed", { stage: "proposal" });
+    await addLinkedDeal(request, "Bounced late", { stage: "qualified" });
     const release = await holdMoves(page, (call) => (call === 2 ? "fail" : "save"));
     await page.goto("/pipeline");
 
     await dropAtEnd(page, "Stayed", "negotiation");
-    await dropAtEnd(page, "Bounced late", "qualified");
+    await dropAtEnd(page, "Bounced late", "proposal");
     release();
 
     await expect(page.getByText("Couldn't move that deal, so it's back where it was.")).toBeVisible();
     await expect(column(page, "negotiation").locator('[data-deal="Stayed"]')).toBeVisible();
-    await expect(column(page, "new").locator('[data-deal="Bounced late"]')).toBeVisible();
+    await expect(column(page, "qualified").locator('[data-deal="Bounced late"]')).toBeVisible();
   });
 
   test("if both of two moves fail and nothing can be read, both cards go back", async ({
@@ -436,8 +435,8 @@ test.describe("moves that overlap", () => {
     expectConsoleError,
   }) => {
     expectConsoleError(/status of 500.*\/api\/deals\/\d+\/move|Failed to load resource/);
-    await addLinkedDeal(request, "Back first");
-    await addLinkedDeal(request, "Back second");
+    await addLinkedDeal(request, "Back first", { stage: "negotiation" });
+    await addLinkedDeal(request, "Back second", { stage: "negotiation" });
     const release = await holdMoves(page, () => "fail");
     await page.goto("/pipeline");
     const total = await page.getByTestId("board-value").innerText();
@@ -451,13 +450,13 @@ test.describe("moves that overlap", () => {
     release();
 
     await expect(page.getByText("Couldn't move that deal, so it's back where it was.")).toHaveCount(2);
-    await expect(column(page, "new").locator('[data-deal="Back first"]')).toBeVisible();
-    await expect(column(page, "new").locator('[data-deal="Back second"]')).toBeVisible();
+    await expect(column(page, "negotiation").locator('[data-deal="Back first"]')).toBeVisible();
+    await expect(column(page, "negotiation").locator('[data-deal="Back second"]')).toBeVisible();
     await expect(page.getByTestId("board-value")).toHaveText(total);
   });
 
   test("leaving the board before the reply still shows the message", async ({ page, request }) => {
-    await addLinkedDeal(request, "Left behind");
+    await addLinkedDeal(request, "Left behind", { stage: "negotiation" });
     const release = await holdMoves(page);
     await page.goto("/pipeline");
 
@@ -469,7 +468,7 @@ test.describe("moves that overlap", () => {
   });
 
   test("a save held up by a busy database still lands after leaving the board", async ({ page, request }) => {
-    const { deal } = await addLinkedDeal(request, "Slow save");
+    const { deal } = await addLinkedDeal(request, "Slow save", { stage: "negotiation" });
     await page.goto("/pipeline");
     await expect(card(page, "Slow save")).toBeVisible();
 
@@ -477,7 +476,7 @@ test.describe("moves that overlap", () => {
     try {
       await dropAtEnd(page, "Slow save", "won");
       await leaveTheBoardFor(page, "Deals");
-      expect((await (await request.get(`/api/deals/${deal.id}`)).json()).stage).toBe("new");
+      expect((await (await request.get(`/api/deals/${deal.id}`)).json()).stage).toBe("negotiation");
     } finally {
       // Left locked, every test after this one on the same worker would stall.
       release();
@@ -493,7 +492,7 @@ test.describe("moves that overlap", () => {
     const release = await holdMoves(page, () => "fail");
     await page.goto("/pipeline");
 
-    await dropAtEnd(page, "Left and failed", "proposal");
+    await dropAtEnd(page, "Left and failed", "qualified");
     await leaveTheBoardFor(page, "Contacts");
     release();
 
@@ -525,7 +524,7 @@ test("a card shows all its fields, a click opens the deal, and a short drag does
 });
 
 test("a late card has the chip and tint, and loses both when moved to Won", async ({ page, request }) => {
-  await addLinkedDeal(request, "Late one", { close_date: isoDay(-2) });
+  await addLinkedDeal(request, "Late one", { close_date: isoDay(-2), stage: "negotiation" });
   await page.goto("/pipeline");
   await expect(card(page, "Late one").getByText("Late", { exact: true })).toBeVisible();
   await expect(card(page, "Late one")).toHaveCSS("background-color", "rgb(253, 236, 241)");
@@ -538,15 +537,19 @@ test("a late card has the chip and tint, and loses both when moved to Won", asyn
   await expect(moved).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
-test("Add deal in a column starts at that stage, at the top", async ({ page, request }) => {
-  const links = await threeInProposal(request);
+test("Add deal in the New column starts at New, at the top", async ({ page, request }) => {
+  const organization = await addOrganization(request, "Board Co");
+  const contact = await addContact(request, "Board Person", organization.id);
+  const links = { organization_id: organization.id, main_contact_id: contact.id };
+  for (const name of ["C", "B", "A"]) await addDeal(request, name, links);
   await page.goto("/pipeline");
   await expect(card(page, "A")).toBeVisible();
 
-  await page.getByRole("button", { name: "Add deal to Proposal" }).click();
+  await page.getByRole("button", { name: "Add deal to New" }).click();
   const form = page.getByRole("dialog", { name: "Add deal" });
-  await expect(form.getByLabel("Stage")).toHaveValue("proposal");
-  await expect(form.getByLabel("Probability")).toHaveValue("40");
+  await expect(form.getByLabel("Stage")).toHaveValue("new");
+  await expect(form.getByLabel("Stage").locator("option")).toHaveCount(1);
+  await expect(form.getByLabel("Probability")).toHaveValue("5");
   await form.getByLabel("Name", { exact: true }).fill("Fresh");
   await form.getByRole("combobox", { name: "Organization" }).click();
   await page.getByRole("option", { name: "Board Co" }).click();
@@ -556,23 +559,42 @@ test("Add deal in a column starts at that stage, at the top", async ({ page, req
   await form.getByLabel("Close date").fill(isoDay(10));
   await form.getByRole("button", { name: "Save deal" }).click();
 
-  await expect.poll(() => cardOrder(page, "proposal")).toEqual(["Fresh", "A", "B", "C"]);
-  expect(links.organization_id).toBeGreaterThan(0);
+  await expect.poll(() => cardOrder(page, "new")).toEqual(["Fresh", "A", "B", "C"]);
 });
 
-test("Add deal on Won starts with today's close date", async ({ page }) => {
+test("only the New column has an Add deal button", async ({ page }) => {
   await page.goto("/pipeline");
-  await page.getByRole("button", { name: "Add deal to Won" }).click();
-  const form = page.getByRole("dialog", { name: "Add deal" });
-  await expect(form.getByLabel("Close date")).toHaveValue(isoDay(0));
-  await expect(form.getByLabel("Probability")).toHaveValue("100");
+  await expect(page.getByRole("button", { name: /^Add deal/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Add deal to New" })).toBeVisible();
+});
+
+test("a card dropped more than one stage away stays where it was, and says why", async ({ page, request }) => {
+  await addLinkedDeal(request, "Too far");
+  await page.goto("/pipeline");
+
+  await dropAtEnd(page, "Too far", "proposal");
+
+  await expect(page.getByText("A deal moves one stage at a time, so it can't go from New to Proposal.")).toBeVisible();
+  await expect(column(page, "new").locator('[data-deal="Too far"]')).toBeVisible();
+  const [saved] = await (await request.get(`${API}/deals`)).json();
+  expect(saved.stage).toBe("new");
+});
+
+test("a lost deal can't be dragged to Won", async ({ page, request }) => {
+  await addLinkedDeal(request, "Gone", { stage: "lost", close_date: isoDay(0) });
+  await page.goto("/pipeline");
+
+  await dropAtEnd(page, "Gone", "won");
+
+  await expect(page.getByText("A lost deal stays lost, so it can't go from Lost to Won.")).toBeVisible();
+  await expect(column(page, "lost").locator('[data-deal="Gone"]')).toBeVisible();
 });
 
 test("a drop on Won shows the message, sets the close date, adds the entry and makes the contact a customer", async ({
   page,
   request,
 }) => {
-  const { deal, contact } = await addLinkedDeal(request, "Winner", { close_date: isoDay(30) });
+  const { deal, contact } = await addLinkedDeal(request, "Winner", { close_date: isoDay(30), stage: "negotiation" });
   await page.goto("/pipeline");
 
   await dropAtEnd(page, "Winner", "won");
@@ -587,11 +609,11 @@ test("a drop on Won shows the message, sets the close date, adds the entry and m
   expect((await (await request.get(`${API}/contacts/${contact.id}`)).json()).status).toBe("customer");
 
   await page.goto(`/deals/${deal.id}`);
-  await expect(page.getByText("Moved from New to Won")).toBeVisible();
+  await expect(page.getByText("Moved from Negotiation to Won")).toBeVisible();
 });
 
 test("a drop on Lost shows the message and sets the close date", async ({ page, request }) => {
-  const { deal, contact } = await addLinkedDeal(request, "Loser", { close_date: isoDay(30) });
+  const { deal, contact } = await addLinkedDeal(request, "Loser", { close_date: isoDay(30), stage: "negotiation" });
   await page.goto("/pipeline");
 
   await dropAtEnd(page, "Loser", "lost");
@@ -604,16 +626,16 @@ test("a drop on Lost shows the message and sets the close date", async ({ page, 
 });
 
 test("a deal dragged back from Won follows the rules, and its contact stays a customer", async ({ page, request }) => {
-  const { deal, contact } = await addLinkedDeal(request, "Reopened");
+  const { deal, contact } = await addLinkedDeal(request, "Reopened", { stage: "negotiation" });
   await page.goto("/pipeline");
   await savedMove(page, "Reopened", () => dropAtEnd(page, "Reopened", "won"));
   await expect(column(page, "won").locator('[data-deal="Reopened"]')).toBeVisible();
 
-  await savedMove(page, "Reopened", () => dropAtEnd(page, "Reopened", "qualified"));
-  await expect(column(page, "qualified").locator('[data-deal="Reopened"]')).toContainText("20%");
+  await savedMove(page, "Reopened", () => dropAtEnd(page, "Reopened", "negotiation"));
+  await expect(column(page, "negotiation").locator('[data-deal="Reopened"]')).toContainText("70%");
 
   const saved = await (await request.get(`${API}/deals/${deal.id}`)).json();
-  expect(saved.stage).toBe("qualified");
+  expect(saved.stage).toBe("negotiation");
   expect(saved.close_date).toBe(isoDay(0));
   expect((await (await request.get(`${API}/contacts/${contact.id}`)).json()).status).toBe("customer");
 });
@@ -629,12 +651,12 @@ test("a hand-set probability stays until the stage changes", async ({ page, requ
   await page.waitForLoadState("networkidle");
   await expect(card(page, "Hand set")).toContainText("33%");
 
-  await dropAtEnd(page, "Hand set", "proposal");
-  await expect(column(page, "proposal").locator('[data-deal="Hand set"]')).toContainText("40%");
+  await dropAtEnd(page, "Hand set", "qualified");
+  await expect(column(page, "qualified").locator('[data-deal="Hand set"]')).toContainText("20%");
 });
 
 test("a deal with no main contact can be won, and the message names no contact", async ({ page, request }) => {
-  const { contact } = await addLinkedDeal(request, "No contact");
+  const { contact } = await addLinkedDeal(request, "No contact", { stage: "negotiation" });
   await request.delete(`${API}/contacts/${contact.id}`);
   await page.goto("/pipeline");
   await expect(card(page, "No contact")).toContainText("None");

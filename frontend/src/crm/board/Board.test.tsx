@@ -143,10 +143,11 @@ describe("the board", () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  it("asks for a new deal at a column's stage from its Add deal button", async () => {
+  it("has an Add deal button on the New column only, because a new deal starts there", async () => {
     const { onAdd } = showBoard([]);
-    await user().click(screen.getByRole("button", { name: "Add deal to Won" }));
-    expect(onAdd).toHaveBeenCalledWith("won");
+    expect(screen.getAllByRole("button", { name: /^Add deal/ })).toHaveLength(1);
+    await user().click(screen.getByRole("button", { name: "Add deal to New" }));
+    expect(onAdd).toHaveBeenCalledWith("new");
   });
 });
 
@@ -205,10 +206,25 @@ describe("moving a card with the keyboard", () => {
   });
 
   it("lands in an empty column", async () => {
-    const moving = deal("A", "won");
+    const moving = deal("A", "negotiation");
     const { onMove } = showBoard([moving]);
     await press("A", "Space", "ArrowRight", "ArrowDown", "Space");
-    expect(onMove).toHaveBeenCalledExactlyOnceWith({ dealId: moving.id, stage: "lost", beforeDealId: null });
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({ dealId: moving.id, stage: "won", beforeDealId: null });
+  });
+
+  it("drops nothing, and says why, when the column is more than one stage away", async () => {
+    const moving = deal("A", "new");
+    const { onMove } = showBoard([moving]);
+    await press("A", "Space", "ArrowRight", "ArrowRight", "ArrowDown", "Space");
+    expect(onMove).not.toHaveBeenCalled();
+    expect(namesIn("new")).toEqual(["A"]);
+  });
+
+  it("never takes a lost deal anywhere", async () => {
+    const moving = deal("A", "lost");
+    const { onMove } = showBoard([moving]);
+    await press("A", "Space", "ArrowLeft", "ArrowLeft", "ArrowDown", "Space");
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it("ignores other keys while it's held", async () => {

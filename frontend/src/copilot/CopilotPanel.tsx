@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { ChangeCard } from "./ChangeCard";
 import { COPILOT_BUTTON } from "./CopilotButton";
@@ -42,7 +42,9 @@ function Line({
     case "reply":
       return (
         <li className="flex">
-          <p className="max-w-[92%] rounded-card bg-page px-3 py-2 break-words whitespace-pre-wrap">{item.text}</p>
+          <p className="max-w-[92%] rounded-card bg-page px-3 py-2 break-words whitespace-pre-wrap">
+            {monoFigures(item.text)}
+          </p>
         </li>
       );
     case "step":
@@ -233,5 +235,18 @@ export function CopilotPanel() {
       )}
       <Composer working={working} waiting={waiting !== null} onSend={(text) => void send(text, changed)} />
     </aside>
+  );
+}
+
+/** Money and counts in a reply are set in the mono font (Z6); the text stays plain, so nothing the model sends is markup. */
+function monoFigures(text: string): ReactNode[] {
+  return text.split(/(-?\$?\d[\d,]*(?:\.\d+)?%?)/).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="font-mono">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
   );
 }

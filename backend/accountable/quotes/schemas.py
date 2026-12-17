@@ -38,6 +38,7 @@ FIELD_MESSAGES = {
 DEAL_CLOSED_FOR_NEW = "This deal is closed, so it can't take a new quote."
 DEAL_CLOSED_FOR_SENDING = "This deal is closed, so its quotes can't be sent."
 DEAL_CLOSED_FOR_ACCEPTING = "This deal is closed, so its quotes can't be accepted."
+DEAL_NOT_IN_NEGOTIATION = "Move the deal to Negotiation before accepting its quote, because a deal is won from there."
 NO_ORGANIZATION = "Give the deal an organization before sending its quote."
 NO_LINES = "Add a line before sending the quote."
 NO_COMPANY_NAME = "Add the company's name in Company settings first."

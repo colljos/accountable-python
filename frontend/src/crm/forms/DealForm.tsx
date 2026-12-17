@@ -11,7 +11,7 @@ import { useNotify } from "../../lib/notify";
 import { showSaveError } from "../../lib/saveErrors";
 import { useCloseIfUnreadable } from "../../lib/useCloseIfUnreadable";
 import { link } from "../../lib/validate";
-import { STAGES, STAGE_NAMES, isOpen } from "../deals";
+import { STAGE_NAMES, allowedStages, isOpen } from "../deals";
 import {
   useContacts,
   useMeta,
@@ -63,7 +63,6 @@ type Output = z.output<ReturnType<typeof dealSchema>>;
 type DealFormMethods = UseFormReturn<Input, unknown, Output>;
 
 type Defaults = {
-  defaultStage?: Stage;
   defaultOrganizationId?: number;
   defaultContactId?: number;
 };
@@ -105,11 +104,11 @@ function recordValues(record: Deal): Input {
 
 /** A new deal's starting values. A contact's Add deal button brings their organization along. */
 function newDealValues(
-  { defaultStage, defaultOrganizationId, defaultContactId }: Defaults,
+  { defaultOrganizationId, defaultContactId }: Defaults,
   contacts: ContactRow[],
   meta: Meta,
 ): Input {
-  const stage = defaultStage ?? "new";
+  const stage: Stage = "new";
   return {
     name: "",
     organization_id:
@@ -166,7 +165,7 @@ function LoadedDealForm({ record, onClose, onSaved, meta, contacts, organization
             className="input"
             {...register("stage", { onChange: (event) => changeStage(event.target.value as Stage) })}
           >
-            {STAGES.map((stage) => (
+            {(record ? allowedStages(record.stage) : (["new"] as Stage[])).map((stage) => (
               <option key={stage} value={stage}>
                 {STAGE_NAMES[stage]}
               </option>

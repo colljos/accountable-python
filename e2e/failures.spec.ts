@@ -614,7 +614,7 @@ test.describe("a record deleted while it's still on screen", () => {
     await page.goto("/pipeline");
     await expect(card(page, "Card gone")).toBeVisible();
     await request.delete(`/api/deals/${deal.id}`);
-    await dropAtEnd(page, "Card gone", "proposal");
+    await dropAtEnd(page, "Card gone", "qualified");
 
     await expect(page.getByText("Couldn't move that deal, so it's back where it was.")).toBeVisible();
     await expect(card(page, "Card gone")).toHaveCount(0);

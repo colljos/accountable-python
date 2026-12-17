@@ -246,8 +246,10 @@ class TestChanges:
         assert proposal["text"] == "Change deal Deal 1"
         assert proposal["details"] == [{"label": "value", "value": "$1,234"}]
 
-    def test_moving_a_deal_to_won_and_starting_its_invoice_leave_the_books_balanced(self, api, provider, pipeline):
-        deal = pipeline.deals[0]
+    def test_moving_a_deal_to_won_and_starting_its_invoice_leave_the_books_balanced(
+        self, api, provider, pipeline, make
+    ):
+        deal = make.deal("Deal W", stage="negotiation", organization_id=pipeline.organization)
         provider.play("move_deal", deal_id=deal, stage="won")
         converse(api, "Win it", True)
         hold()

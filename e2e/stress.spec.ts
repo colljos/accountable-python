@@ -324,7 +324,7 @@ test(`dragging a card, including into a long Won column, has no task over ${DRAG
 
   const worst: number[] = [];
   for (let drag = 0; drag < 5; drag += 1) {
-    const moving = column(page, "new").locator("[data-deal]").first();
+    const moving = column(page, "negotiation").locator("[data-deal]").first();
     const name = (await moving.getAttribute("data-deal"))!;
     const before = await column(page, "won").locator("[data-deal]").count();
     const start = (await card(page, name).boundingBox())!;

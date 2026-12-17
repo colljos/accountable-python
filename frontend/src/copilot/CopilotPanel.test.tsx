@@ -113,8 +113,20 @@ describe("the panel", () => {
     mockCopilot({ chats: [reply({ kind: "text", text: "<img src=x onerror=alert(1)> <b>bold</b>" }, DONE)] });
     const { container } = open();
     await ask("Hi");
-    expect(await screen.findByText("<img src=x onerror=alert(1)> <b>bold</b>")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        (_, element) => element?.tagName === "P" && element.textContent === "<img src=x onerror=alert(1)> <b>bold</b>",
+      ),
+    ).toBeTruthy();
     expect(container.querySelector("img, b")).toBeNull();
+  });
+
+  it("sets money and counts in a reply in the mono font", async () => {
+    mockCopilot({ chats: [reply({ kind: "text", text: "There are 36 open deals worth $1,250.50." }, DONE)] });
+    open();
+    await ask("Hi");
+    const figures = (await screen.findAllByText(/^(36|\$1,250\.50)$/)).map((element) => element.className);
+    expect(figures).toEqual(["font-mono", "font-mono"]);
   });
 
   it("turns Send into Stop while a reply is on its way, and Stop keeps what was shown", async () => {

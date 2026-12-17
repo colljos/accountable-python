@@ -65,12 +65,11 @@ def test_an_open_deal_needs_a_close_date(api, linked):
     assert error_fields(api.post(DEALS, json=body)) == {"close_date": "Choose a close date"}
 
 
-def test_a_deal_added_at_won_defaults_to_today(api, linked):
-    body = new_deal(*linked, stage="won")
-    del body["close_date"]
-    reply = api.post(DEALS, json=body)
-    assert reply.status_code == 201
-    assert reply.json()["close_date"] == TODAY.isoformat()
+@pytest.mark.parametrize("stage", ["qualified", "proposal", "negotiation", "won", "lost"])
+def test_a_deal_can_only_be_added_in_new(api, linked, stage):
+    reply = api.post(DEALS, json=new_deal(*linked, stage=stage))
+    assert reply.status_code == 422
+    assert error_fields(reply) == {"stage": "A new deal starts in New."}
 
 
 def test_a_link_to_a_missing_record_is_refused(api, linked):
@@ -86,7 +85,7 @@ def test_a_new_contact_defaults_to_lead(api, linked):
 
 
 def test_a_new_deal_gets_its_stages_usual_probability(api, linked):
-    assert api.post(DEALS, json=new_deal(*linked, stage="proposal")).json()["probability"] == 40
+    assert api.post(DEALS, json=new_deal(*linked)).json()["probability"] == 5
 
 
 def test_a_probability_given_on_a_new_deal_is_kept(api, linked):
@@ -206,11 +205,6 @@ def test_a_bad_stage_is_refused(api, linked):
 # Close dates on closed deals
 
 
-def test_a_future_close_date_is_refused_when_adding_a_won_deal(api, linked):
-    fields = error_fields(api.post(DEALS, json=new_deal(*linked, stage="won", close_date="2026-11-01")))
-    assert fields == {"close_date": "A won or lost deal can't have a close date in the future"}
-
-
 @pytest.mark.parametrize("stage", ["won", "lost"])
 def test_a_future_close_date_is_refused_when_editing_a_closed_deal(api, make, stage):
     deal = make.deal(stage=stage, close_date=TODAY)
@@ -223,14 +217,14 @@ def test_a_closed_deals_close_date_can_be_moved_into_the_past(api, make):
 
 
 def test_a_future_close_date_given_with_a_move_to_won_is_refused(api, make):
-    deal = make.deal()
+    deal = make.deal(stage="negotiation")
     reply = api.patch(f"{DEALS}/{deal}", json={"stage": "won", "close_date": "2026-11-01"})
     assert "close_date" in error_fields(reply)
-    assert api.get(f"{DEALS}/{deal}").json()["stage"] == "new"
+    assert api.get(f"{DEALS}/{deal}").json()["stage"] == "negotiation"
 
 
 def test_winning_a_deal_due_in_the_future_replaces_the_date(api, make):
-    deal = make.deal(close_date=TODAY.replace(year=2027))
+    deal = make.deal(stage="negotiation", close_date=TODAY.replace(year=2027))
     assert api.patch(f"{DEALS}/{deal}", json={"stage": "won"}).json()["close_date"] == TODAY.isoformat()
 
 
@@ -243,7 +237,7 @@ def test_an_open_deal_can_have_any_close_date(api, linked):
 
 
 def test_the_form_saves_what_it_showed(api, make):
-    deal = make.deal(stage="new")
+    deal = make.deal(stage="qualified")
     reply = api.patch(f"{DEALS}/{deal}", json={"stage": "proposal", "probability": 55, "close_date": "2026-12-25"})
     body = reply.json()
     assert (body["stage"], body["probability"], body["close_date"]) == ("proposal", 55, "2026-12-25")
@@ -257,7 +251,7 @@ def test_a_hand_set_probability_survives_other_edits(api, make):
 
 def test_a_stage_change_through_edit_follows_the_rules(api, make):
     contact = make.contact()
-    deal = make.deal(main_contact_id=contact)
+    deal = make.deal(stage="negotiation", main_contact_id=contact)
     body = api.patch(f"{DEALS}/{deal}", json={"stage": "won"}).json()
     assert (body["probability"], body["close_date"]) == (100, TODAY.isoformat())
     assert api.get(f"{CONTACTS}/{contact}").json()["status"] == "customer"
@@ -266,7 +260,7 @@ def test_a_stage_change_through_edit_follows_the_rules(api, make):
 def test_winning_while_changing_the_main_contact_reaches_the_new_contact(api, make):
     first = make.contact("First")
     second = make.contact("Second")
-    deal = make.deal(main_contact_id=first)
+    deal = make.deal(stage="negotiation", main_contact_id=first)
     api.patch(f"{DEALS}/{deal}", json={"stage": "won", "main_contact_id": second})
     assert api.get(f"{CONTACTS}/{first}").json()["status"] == "lead"
     assert api.get(f"{CONTACTS}/{second}").json()["status"] == "customer"

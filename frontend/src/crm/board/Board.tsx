@@ -16,7 +16,8 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { STAGES, columns as toColumns, type Move } from "../deals";
+import { useNotify } from "../../lib/notify";
+import { STAGES, canMove, columns as toColumns, refusedMove, type Move } from "../deals";
 import type { Deal, Stage } from "../queries";
 import { Column } from "./Column";
 import { DealCardLifted, type PickUpListeners } from "./DealCard";
@@ -204,6 +205,7 @@ type Props = {
 };
 
 export function Board({ deals, today, onMove, onAdd }: Props) {
+  const notify = useNotify();
   const columns = useMemo(() => toColumns(deals), [deals]);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [landedId, setLandedId] = useState<number | null>(null);
@@ -320,6 +322,10 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
     if (!target || !deal) return finish();
 
     if (deal.stage === target.stage && idAfter(columns[deal.stage], dealId) === target.beforeId) return finish();
+    if (!canMove(deal.stage, target.stage)) {
+      notify.error(refusedMove(deal.stage, target.stage));
+      return finish();
+    }
 
     // The gap stays open until the new order arrives, a tick later. Closing it now
     // would show the card back in its old place for a frame.

@@ -371,7 +371,7 @@ test.describe("tables", () => {
     page,
     request,
   }) => {
-    await addLinkedDeal(request, "Stage in form");
+    await addLinkedDeal(request, "Stage in form", { stage: "negotiation" });
     await page.goto("/deals?q=stage+in+form");
     await page.getByRole("button", { name: "Edit Stage in form" }).click();
 

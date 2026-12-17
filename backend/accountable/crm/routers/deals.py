@@ -70,6 +70,8 @@ def list_deals() -> list[schemas.Deal]:
 @router.post("", status_code=201)
 def add_deal(body: schemas.DealCreate, user: CurrentUser, today: api.Today, now: api.Now) -> schemas.DealDetail:
     values = body.model_dump()
+    if values["stage"] != "new":
+        raise api.FieldError({"stage": "A new deal starts in New."})
     if values["close_date"] is None and values["stage"] in rules.OPEN_STAGES:
         raise api.FieldError({"close_date": schemas.FIELD_MESSAGES["close_date"]})
     _check_close_date(values["stage"], values["close_date"], today)

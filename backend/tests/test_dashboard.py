@@ -127,7 +127,7 @@ def test_a_reopened_deal_leaves_the_revenue(api, make):
     deal = make.deal(stage="won", value=500, close_date=date(2026, 10, 20))
     assert dashboard(api)["revenue_this_month"] == 500
 
-    api.post(f"/api/deals/{deal}/move", json={"stage": "proposal"})
+    api.post(f"/api/deals/{deal}/move", json={"stage": "negotiation"})
 
     body = dashboard(api)
     assert body["revenue_this_month"] == 0
@@ -135,7 +135,7 @@ def test_a_reopened_deal_leaves_the_revenue(api, make):
 
 
 def test_a_deal_marked_won_counts_this_month(api, make):
-    deal = make.deal(value=800)
+    deal = make.deal(stage="negotiation", value=800)
     api.post(f"/api/deals/{deal}/move", json={"stage": "won"})
     body = dashboard(api)
     assert body["revenue_this_month"] == 800

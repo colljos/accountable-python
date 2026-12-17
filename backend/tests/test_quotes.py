@@ -57,7 +57,7 @@ def world(api, make) -> World:
         "Sam Carter", email="sam.carter@harborpine.example", organization_id=organization, status="qualified"
     )
     deal = make.deal(
-        "Renewal and upgrade", stage="proposal", organization_id=organization, main_contact_id=contact, value=24000
+        "Renewal and upgrade", stage="negotiation", organization_id=organization, main_contact_id=contact, value=24000
     )
     return World(
         organization=organization,
@@ -125,7 +125,7 @@ def test_a_new_draft_takes_the_next_number_todays_date_and_30_days(api, world):
     assert (first["number"], second["number"]) == ("QT-0001", "QT-0002")
     assert first["status"] == "draft"
     assert (first["quote_date"], first["valid_until"]) == ("2026-10-31", "2026-11-30")
-    assert first["deal"] == {"id": world.deal, "name": "Renewal and upgrade", "stage": "proposal"}
+    assert first["deal"] == {"id": world.deal, "name": "Renewal and upgrade", "stage": "negotiation"}
     assert (first["sent_on"], first["decided_on"]) == (None, None)
 
 
@@ -170,7 +170,7 @@ def test_a_deal_that_isnt_there_is_refused_beside_the_picker(api, world):
 
 def test_a_new_draft_starts_with_the_settings_and_the_deals_details(api, world):
     assert api.get(f"/api/quotes/new/{world.deal}").json() == {
-        "deal": {"id": world.deal, "name": "Renewal and upgrade", "stage": "proposal"},
+        "deal": {"id": world.deal, "name": "Renewal and upgrade", "stage": "negotiation"},
         "company": PLAINSONG_ON_A_QUOTE,
         "prepared_for": HARBOR_AND_PINE,
         "tax_label": "Sales tax",
@@ -499,7 +499,7 @@ def test_accepting_wins_the_deal_by_the_stage_rules_with_the_quotes_value(api, w
     assert (contact.status, contact.updated_by) == ("customer", ALEX)
     with db.reading() as conn:
         [change] = conn.execute(select(stage_changes).where(stage_changes.c.deal_id == world.deal)).all()
-    assert (change.from_stage, change.to_stage, change.created_by) == ("proposal", "won", ALEX)
+    assert (change.from_stage, change.to_stage, change.created_by) == ("negotiation", "won", ALEX)
     assert accepted["deal"] == {"id": world.deal, "name": "Renewal and upgrade", "value": 48001}
     assert accepted["changes"] == {"close_date": "2026-10-31", "new_customer": "Sam Carter", "declined": []}
     assert (accepted["quote"]["status"], accepted["quote"]["decided_on"]) == ("accepted", "2026-10-31")
@@ -518,7 +518,7 @@ def test_the_timeline_shows_who_accepted(api, world, sign_in_as):
     [entry] = api.get(f"/api/deals/{world.deal}/timeline").json()["entries"]
     assert (entry["kind"], entry["description"], entry["created_by"]["name"]) == (
         "stage_change",
-        "Moved from Proposal to Won",
+        "Moved from Negotiation to Won",
         "Dana Whitfield",
     )
 
@@ -544,6 +544,17 @@ def test_a_deal_already_closed_cant_accept_a_quote(api, world):
     api.post(f"/api/deals/{world.deal}/move", json={"stage": "won", "before_deal_id": None})
     assert refusal(act(api, sent, "accept")) == (409, "This deal is closed, so its quotes can't be accepted.")
     assert api.get(f"/api/quotes/{sent['id']}").json()["status"] == "sent"
+
+
+def test_only_a_deal_in_negotiation_can_accept_a_quote(api, world, deal_row):
+    sent = a_sent_quote(api, world)
+    api.post(f"/api/deals/{world.deal}/move", json={"stage": "proposal", "before_deal_id": None})
+    assert refusal(act(api, sent, "accept")) == (
+        409,
+        "Move the deal to Negotiation before accepting its quote, because a deal is won from there.",
+    )
+    assert api.get(f"/api/quotes/{sent['id']}").json()["status"] == "sent"
+    assert deal_row(world.deal).stage == "proposal"
 
 
 def test_a_won_deal_dragged_back_keeps_its_accepted_quote_and_cant_accept_another(api, world):
@@ -661,7 +672,7 @@ def test_the_list_is_newest_first_and_narrows_to_a_deal_or_an_organization(api, 
         "status": "draft",
         "deal_id": world.deal,
         "deal_name": "Renewal and upgrade",
-        "deal_stage": "proposal",
+        "deal_stage": "negotiation",
         "organization_id": world.organization,
         "organization_name": "Harbor & Pine",
         "quote_date": "2026-10-31",

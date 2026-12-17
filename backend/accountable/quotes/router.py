@@ -269,6 +269,8 @@ def _refuse_what_stops_accepting(conn: Connection, quote: Row) -> None:
     if quote.status != "sent":
         raise HTTPException(409, schemas.cant_change(quote.number, quote.status))
     _refuse_if_closed(quote.deal_stage, schemas.DEAL_CLOSED_FOR_ACCEPTING)
+    if quote.deal_stage != "negotiation":
+        raise HTTPException(409, schemas.DEAL_NOT_IN_NEGOTIATION)
     on_the_deal = quotes.c.deal_id == quote.deal_id
     accepted = conn.scalar(select(quotes.c.number).where(on_the_deal, quotes.c.status == "accepted"))
     if accepted is not None:

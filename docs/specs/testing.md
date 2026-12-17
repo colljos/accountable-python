@@ -12,11 +12,12 @@ Every test runs as the local copy, on SQLite. The checks never read `.env`, and 
 
 **Backend (pytest)**, on a fresh temporary database each test:
 
+- Every move the stage table allows (S10) and every move it refuses, with the 409 and its words, a lost deal that can't move, a new deal added anywhere but New refused, and a quote that can only be accepted in Negotiation
 - Every row of the stage rules, with today's date fixed, including hand-set probabilities, blank main contacts and a value passed in, as accepting a quote passes one
 - Delete outcomes and the counts in `delete-impact`, and a held deal or organization (D4): what holds it in `delete-impact`, the 409 and its words, a record that nothing points at still deleting, and a missing one still a 404. A deal's activities and an organization's contacts and deals stand in for a later area's records, so these checks don't rest on any one area. Also that the areas give the holds they should, without checking they're the only ones: quotes on deals, invoices on deals and on the organizations they were issued to, and bills on organizations. A deal with quotes gets "This deal has 2 quotes, so it can't be deleted.", and an organization with quotes on its deals still deletes
 - Required fields, and the rules on blank links
 - Dashboard figures against a small dataset with known answers, including month boundaries, an edited close date and a reopened deal
-- The funnel, including skipped stages, a deal moved backwards, a lost deal and a deal added at Won
+- The funnel, including a deal walked through every stage, a deal moved backwards, a lost deal and a deal added at Won with no history
 - All three timelines, with no duplicates
 - Sample data meets every line of M3, including when seeded on the 1st of a month, with the sample company's opening balance as of the cash flow's first day and its balance above zero in every month, and M7 and M8: every accepted quote's value matches its won deal's, and its deal was moved to Won by whoever accepted it
 - An emptied database stays empty after a restart

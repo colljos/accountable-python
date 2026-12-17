@@ -56,7 +56,7 @@ def test_a_move_to_the_end_of_a_column(api, make):
 
 
 def test_a_move_into_an_empty_column(api, make):
-    moved = make.deal("Moved", stage="new")
+    moved = make.deal("Moved", stage="qualified")
     reply = move(api, moved, "proposal", None)
     assert reply.status_code == 200
     assert column("proposal") == ["Moved"]
@@ -156,7 +156,7 @@ def test_a_move_says_nothing_extra_when_nothing_else_changed(api, make):
 
 def test_a_form_stage_change_and_a_new_deal_go_to_the_top(api, make):
     make_column(make, "proposal", ["A", "B"])
-    edited = make.deal("Edited", stage="new")
+    edited = make.deal("Edited", stage="qualified")
     api.patch(f"/api/deals/{edited}", json={"stage": "proposal"})
     assert column("proposal") == ["Edited", "A", "B"]
 
@@ -166,7 +166,7 @@ def test_a_form_stage_change_and_a_new_deal_go_to_the_top(api, make):
 
 def test_two_moves_at_once_leave_a_clean_column(api, make):
     target = make_column(make, "proposal", [f"Deal {number}" for number in range(10)])
-    movers = [make.deal(f"Mover {number}", stage="new") for number in range(10)]
+    movers = [make.deal(f"Mover {number}", stage="qualified") for number in range(10)]
     anchor = target["Deal 5"]
 
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -175,4 +175,4 @@ def test_two_moves_at_once_leave_a_clean_column(api, make):
     assert all(reply.status_code == 200 for reply in replies)
     assert positions("proposal") == list(range(20))
     assert len(set(column("proposal"))) == 20
-    assert column("new") == []
+    assert column("qualified") == []

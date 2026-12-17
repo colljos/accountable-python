@@ -141,12 +141,12 @@ describe("the pipeline page", () => {
     expect(screen.getByText("Kept")).toBeTruthy();
   });
 
-  it("opens the deal form at a column's stage, and closes it on Cancel", async () => {
+  it("opens the deal form from the New column, and closes it on Cancel", async () => {
     showPipeline({ "GET /deals": [], "GET /organizations": [], "GET /contacts": [] });
-    await user().click(await screen.findByRole("button", { name: "Add deal to Proposal" }));
+    await user().click(await screen.findByRole("button", { name: "Add deal to New" }));
 
     const form = within(await screen.findByRole("dialog", { name: "Add deal" }));
-    expect((form.getByLabelText("Stage") as HTMLSelectElement).value).toBe("proposal");
+    expect((form.getByLabelText("Stage") as HTMLSelectElement).value).toBe("new");
 
     await user().click(form.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -155,15 +155,15 @@ describe("the pipeline page", () => {
 
 describe("moving a card on the pipeline page", () => {
   it("moves it and its figures at once, before the move is saved", async () => {
-    const mover = deal(1, "Mover", "new", { value: 1010 });
+    const mover = deal(1, "Mover", "proposal", { value: 1010, probability: 40 });
     const { calls } = showPipeline(savingBackend(mover, { ...mover, stage: "negotiation", probability: 70 }));
     const release = holdMoves();
-    expect((await screen.findByTestId("board-expected")).textContent).toBe("$51");
+    expect((await screen.findByTestId("board-expected")).textContent).toBe("$404");
 
-    await moveRight("Mover", 3);
+    await moveRight("Mover", 1);
 
     expect(column("negotiation").getByText("Mover")).toBeTruthy();
-    expect(column("new").getByTestId("column-count").textContent).toBe("0");
+    expect(column("proposal").getByTestId("column-count").textContent).toBe("0");
     expect(column("negotiation").getByTestId("column-value").textContent).toBe("$1,010");
     expect(screen.getByTestId("board-expected").textContent).toBe("$707");
 

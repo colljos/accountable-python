@@ -32,6 +32,8 @@ const DEAL: Deal = {
   position: 0,
 };
 
+const NEGOTIATION: Deal = { ...DEAL, stage: "negotiation", probability: 70 };
+
 function api(extra = {}) {
   return mockApi({ "GET /meta": META, "GET /organizations": ORGANIZATIONS, "GET /contacts": CONTACTS, ...extra });
 }
@@ -63,20 +65,12 @@ describe("adding a deal", () => {
     expect(field("Close date").value).toBe("");
   });
 
-  it("starts at the column's stage", async () => {
+  it("offers only New, because a new deal starts there", async () => {
     api();
-    renderApp(<DealForm defaultStage="negotiation" onClose={vi.fn()} />);
+    renderApp(<DealForm onClose={vi.fn()} />);
     await ready();
-    expect((screen.getByLabelText("Stage") as HTMLSelectElement).value).toBe("negotiation");
-    expect(field("Probability").value).toBe("70");
-  });
-
-  it("defaults the close date to today at Won or Lost", async () => {
-    api();
-    renderApp(<DealForm defaultStage="won" onClose={vi.fn()} />);
-    await ready();
-    expect(field("Close date").value).toBe(todayIso());
-    expect(field("Probability").value).toBe("100");
+    const options = within(screen.getByLabelText("Stage")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["New"]);
   });
 
   it("names every missing field in plain words", async () => {
@@ -166,10 +160,11 @@ describe("adding a deal", () => {
       }),
     });
     const onClose = vi.fn();
-    renderApp(<DealForm defaultStage="won" defaultOrganizationId={1} defaultContactId={11} onClose={onClose} />);
+    renderApp(<DealForm defaultOrganizationId={1} defaultContactId={11} onClose={onClose} />);
     await ready();
-    await user().type(field("Name"), "Won deal");
+    await user().type(field("Name"), "A deal");
     await user().type(field("Value"), "100");
+    await user().type(field("Close date"), "2026-12-01");
     await user().click(screen.getByRole("button", { name: "Save deal" }));
     expect(await screen.findByText("That's too large")).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
@@ -256,6 +251,22 @@ describe("a contact added from the picker", () => {
 });
 
 describe("changing the stage", () => {
+  it("offers a deal only the stages it can move to, its own included", async () => {
+    api();
+    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    await ready();
+    const options = within(screen.getByLabelText("Stage")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Qualified", "Proposal", "Negotiation"]);
+  });
+
+  it("offers a lost deal no other stage", async () => {
+    api();
+    renderApp(<DealForm record={{ ...DEAL, stage: "lost", close_date: "2026-10-01" }} onClose={vi.fn()} />);
+    await ready();
+    const options = within(screen.getByLabelText("Stage")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Lost"]);
+  });
+
   it("shows the new probability", async () => {
     api();
     renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
@@ -267,7 +278,7 @@ describe("changing the stage", () => {
 
   it("shows today as the close date for Won and Lost", async () => {
     api();
-    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
     await user().selectOptions(screen.getByLabelText("Stage"), "won");
     expect(field("Probability").value).toBe("100");
@@ -278,17 +289,17 @@ describe("changing the stage", () => {
 
   it("puts things back when the stage goes back", async () => {
     api();
-    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
     await user().selectOptions(screen.getByLabelText("Stage"), "won");
-    await user().selectOptions(screen.getByLabelText("Stage"), "proposal");
-    expect(field("Probability").value).toBe("33");
+    await user().selectOptions(screen.getByLabelText("Stage"), "negotiation");
+    expect(field("Probability").value).toBe("70");
     expect(field("Close date").value).toBe("2026-12-18");
   });
 
   it("lets both be overtyped, and saves what's shown", async () => {
     const calls = api({ "PATCH /deals/5": DEAL });
-    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
     await user().selectOptions(screen.getByLabelText("Stage"), "won");
     await user().clear(field("Probability"));
@@ -317,16 +328,6 @@ describe("a close date that's been typed", () => {
     await user().selectOptions(screen.getByLabelText("Stage"), name);
   }
 
-  it("stays when adding a deal, moving between open stages", async () => {
-    api();
-    renderApp(<DealForm onClose={vi.fn()} />);
-    await ready();
-    await typeDate("2027-03-15");
-    await stage("qualified");
-    await stage("negotiation");
-    expect(field("Close date").value).toBe("2027-03-15");
-  });
-
   it("stays when editing a deal, moving between open stages", async () => {
     api();
     renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
@@ -352,58 +353,31 @@ describe("a close date that's been typed", () => {
 
   it("comes back after a trip through Won", async () => {
     api();
-    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
     await typeDate("2027-03-15");
     await stage("won");
     expect(field("Close date").value).toBe(todayIso());
-    await stage("proposal");
+    await stage("negotiation");
     expect(field("Close date").value).toBe("2027-03-15");
-  });
-
-  it("comes back after a trip through Lost when adding a deal", async () => {
-    api();
-    renderApp(<DealForm onClose={vi.fn()} />);
-    await ready();
-    await typeDate("2027-03-15");
-    await stage("lost");
-    await stage("qualified");
-    expect(field("Close date").value).toBe("2027-03-15");
-  });
-
-  it("isn't invented for a new deal that leaves Won", async () => {
-    api();
-    renderApp(<DealForm defaultStage="won" onClose={vi.fn()} />);
-    await ready();
-    await stage("new");
-    expect(field("Close date").value).toBe("");
   });
 
   it("stays the saved one when a closed deal is reopened in the form", async () => {
     api();
     renderApp(<DealForm record={WON} onClose={vi.fn()} />);
     await ready();
-    await stage("proposal");
-    expect(field("Close date").value).toBe("2026-10-01");
-  });
-
-  it("becomes today going from Won to Lost, and comes back with Won", async () => {
-    api();
-    renderApp(<DealForm record={WON} onClose={vi.fn()} />);
-    await ready();
-    await stage("lost");
-    expect(field("Close date").value).toBe(todayIso());
-    await stage("won");
+    await stage("negotiation");
     expect(field("Close date").value).toBe("2026-10-01");
   });
 
   it("clears a close date error only when the date changes", async () => {
     api();
-    renderApp(<DealForm onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
+    await user().clear(field("Close date"));
     await user().click(screen.getByRole("button", { name: "Save deal" }));
     expect(await screen.findByText("Choose a close date")).toBeTruthy();
-    await stage("qualified");
+    await stage("proposal");
     expect(screen.getByText("Choose a close date")).toBeTruthy();
     await stage("won");
     await waitFor(() => expect(screen.queryByText("Choose a close date")).toBeNull());
@@ -418,8 +392,10 @@ describe("what else has been typed", () => {
 
   it("stays when the stage changes", async () => {
     api();
-    renderApp(<DealForm onClose={vi.fn()} />);
+    renderApp(<DealForm record={NEGOTIATION} onClose={vi.fn()} />);
     await ready();
+    await user().clear(field("Name"));
+    await user().clear(field("Value"));
     await typeTheBasics();
     await user().selectOptions(screen.getByLabelText("Stage"), "won");
     expect(field("Name").value).toBe("Typed name");

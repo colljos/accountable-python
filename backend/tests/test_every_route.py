@@ -448,20 +448,20 @@ def test_a_crash_answers_in_plain_json_and_gives_nothing_away(client, monkeypatc
 
 
 def test_a_failed_write_changes_nothing(client, make, monkeypatch):
-    deal = make.deal()
+    deal = make.deal(stage="negotiation")
 
     def fail(*_args, **_values):
         raise RuntimeError("partway through")
 
     monkeypatch.setattr("accountable.crm.rules._make_customer", fail)
     assert client.post(f"/api/deals/{deal}/move", json={"stage": "won"}).status_code == 500
-    assert client.get(f"/api/deals/{deal}").json()["stage"] == "new"
+    assert client.get(f"/api/deals/{deal}").json()["stage"] == "negotiation"
     assert client.get(f"/api/deals/{deal}/timeline").json()["total"] == 0
 
 
 def test_a_write_still_works_after_one_has_failed(client, make, monkeypatch):
     """A failure must let go of the write lock, or every later save would hang."""
-    deal = make.deal()
+    deal = make.deal(stage="negotiation")
     with monkeypatch.context() as patch:
 
         def fail(*_args, **_values):

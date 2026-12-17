@@ -40,6 +40,7 @@ from accountable.company.documents import Numbered
 from accountable.copilot import router as copilot_router
 from accountable.copilot import schemas as copilot_schemas
 from accountable.crm import cash as crm_cash
+from accountable.crm import rules as crm_rules
 from accountable.crm import schemas as crm_schemas
 from accountable.crm import search as crm_search
 from accountable.crm.routers import activities, contacts, dashboard, deals, meta, organizations
@@ -165,6 +166,7 @@ def make_app(
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts())
     app.exception_handler(RequestValidationError)(_invalid_request)
     app.exception_handler(api.FieldError)(_invalid_field)
+    app.exception_handler(crm_rules.MoveRefused)(_refused_move)
     app.exception_handler(Exception)(_unexpected_error)
 
     app.include_router(_signed_in_routes())
@@ -301,6 +303,10 @@ async def _invalid_request(request: Request, error: RequestValidationError):
 
 async def _invalid_field(request: Request, error: api.FieldError):
     return JSONResponse({"detail": "Check the form.", "fields": error.fields}, status_code=422)
+
+
+async def _refused_move(request: Request, error: crm_rules.MoveRefused):
+    return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 async def _unexpected_error(request: Request, error: Exception):

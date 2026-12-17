@@ -100,10 +100,10 @@ test("a stage change shows on the deal, contact and organization timelines", asy
   await page.goto(`/deals/${deal.id}`);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const form = page.getByRole("dialog");
-  await form.getByLabel("Stage").selectOption("proposal");
+  await form.getByLabel("Stage").selectOption("qualified");
   await form.getByRole("button", { name: "Save deal" }).click();
 
-  const wording = "Moved from New to Proposal";
+  const wording = "Moved from New to Qualified";
   await expect(entries(page).filter({ hasText: wording })).toHaveCount(1);
 
   for (const path of [`/contacts/${contact.id}`, `/organizations/${organization.id}`]) {
@@ -141,10 +141,14 @@ test("a deal moved on the board shows who moved it on the deal's timeline", asyn
 
 test("a stage change shows in recent activity", async ({ page, request }) => {
   const { deal } = await addLinkedDeal(request, "Recently moved");
-  await request.post(`/api/deals/${deal.id}/move`, { data: { stage: "negotiation" } });
+  for (const stage of ["qualified", "proposal", "negotiation"])
+    await request.post(`/api/deals/${deal.id}/move`, { data: { stage } });
 
   await page.goto("/");
-  const entry = page.getByTestId("recent-entry").filter({ hasText: "Moved from New to Negotiation" });
+  const entry = page
+    .getByTestId("recent-entry")
+    .filter({ hasText: "Moved from Proposal to Negotiation" })
+    .filter({ hasText: "Recently moved" });
   await expect(entry).toHaveCount(1);
   await expect(entry.getByRole("link", { name: "Recently moved" })).toBeVisible();
 });
