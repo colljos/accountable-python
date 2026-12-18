@@ -10,11 +10,11 @@ Read `docs/spec.md` first. It summarizes the whole product as it stands today, h
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/IMPROVE.md`: how to improve this harness. Follow it at Deploy, after the review fixes and before the merge
-- `docs/REVIEW.md`: what a review checks, which the reviewer subagent follows. If its report says it left part of the change unread, run it again on that part before anyone acts on the review
+- `docs/REVIEW.md`: what a review checks, which the reviewer subagent follows. If its report says it left part of the change unread, run it again on that part before anyone acts on the review. For a change of more than about 50 files, ask for the review in parts from the start, such as the backend, the frontend with the end-to-end tests, and the docs, and name the files of each part, because one pass leaves about a third unread. Run it once more on the fixes themselves, since a fix can bring a finding of its own
 
 Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md` and `plan.md`. Read only the folder for the current branch. The others are records of past changes.
 
-Update `docs/STATUS.md` when you finish a piece of work. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change, so the spec still describes the whole product: the area files in `docs/specs/` that describe it, and `docs/spec.md` if the summary, terms, quality rules or index change. A new file also goes in the file tree in `docs/specs/architecture.md`, and a new test in `docs/specs/testing.md`. A new area gets its own file and a line in the index. A note in STATUS.md doesn't count.
+Update `docs/STATUS.md` when you finish a piece of work. A fix made after a review is a piece of work like any other: when it changes behavior or adds a test, the same fix updates the spec files and `docs/specs/testing.md`. If the work adds or changes behavior, a file or a test, update every spec file it affects in the same change, so the spec still describes the whole product: the area files in `docs/specs/` that describe it, and `docs/spec.md` if the summary, terms, quality rules or index change. A new file also goes in the file tree in `docs/specs/architecture.md`, and a new test in `docs/specs/testing.md`. A new area gets its own file and a line in the index. A note in STATUS.md doesn't count.
 
 The project owner makes the commits. Don't commit unless asked, and don't put commits in a plan.
 
