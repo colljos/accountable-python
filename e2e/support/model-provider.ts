@@ -39,7 +39,7 @@ export function fill(value: unknown, values: Record<string, unknown>): unknown {
 
 function message(reply: Reply, number: number) {
   const calls = (reply.calls ?? []).map((call, index) => ({
-    id: `call_${number}_${index + 1}`,
+    id: call.id ?? `call_${number}_${index + 1}`,
     type: "function",
     function: { name: call.name, arguments: JSON.stringify(call.arguments) },
   }));

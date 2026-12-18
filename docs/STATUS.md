@@ -1257,6 +1257,7 @@ The Copilot is built as the plan has it: a Copilot button in the top bar opens a
 - A proposal event also carries `details`, the values of the change as label and value pairs, which the card draws in the monospace face.
 - A step still working when a reply ends, by Stop or a failure, shows as failed with "Stopped before it finished."
 - At either limit the loop answers the calls it didn't make as not made, then stops with the Copilot's own words, so the conversation stays valid for the next message.
+- Review fixes: the browser keeps what was done before a warning (the backend sends `done` first), so Try again doesn't ask again for a change that ran. An approval must carry its `call` (a 422 otherwise) and is spent on its one call. A call left unanswered when the teammate asks something new is answered "not made" before the model sees the history. Still open: a Stop or a cut stream mid-reply sends no `done`, so what ran in that reply isn't kept in the browser's history. Duplicate ids inside one assistant message, and a malformed `tool_calls` entry from a hand-made request (a 500 rather than a 422), are also not handled.
 - The frontend layout test lets `copilot/stream.ts` call `fetch`, because it reads its reply a line at a time, which `api()` can't.
 
 ## Stage moves: one at a time

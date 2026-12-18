@@ -21,6 +21,7 @@ from accountable.copilot.tools import BadArguments
 MAX_ROWS = 25
 MAX_CHARACTERS = 500
 CUT = "… (cut)"
+NOT_MADE = "Not made: the teammate moved on before it was answered."
 CANCELLED = "The teammate cancelled this change, so it was not made."
 
 
@@ -74,21 +75,21 @@ def _words_of(reply: httpx.Response) -> str:
     return " ".join(parts) or f"The API answered {reply.status_code}."
 
 
-def _clean(message: Mapping[str, Any]) -> dict[str, Any]:
+def _clean(message: Mapping[str, Any], position: int) -> dict[str, Any]:
     """The model's message as the conversation keeps it: only what chat completions needs back."""
     kept: dict[str, Any] = {"role": "assistant", "content": message.get("content")}
     raw_calls = message.get("tool_calls")
     if isinstance(raw_calls, list) and raw_calls:
-        kept["tool_calls"] = [_clean_call(call, number) for number, call in enumerate(raw_calls, start=1)]
+        kept["tool_calls"] = [_clean_call(call, position, number) for number, call in enumerate(raw_calls, start=1)]
     return kept
 
 
-def _clean_call(call: Mapping[str, Any], number: int) -> dict[str, Any]:
+def _clean_call(call: Mapping[str, Any], position: int, number: int) -> dict[str, Any]:
     raw = call.get("function")
     function: Mapping[str, Any] = raw if isinstance(raw, dict) else {}
     arguments = function.get("arguments", "{}")
     return {
-        "id": str(call.get("id") or f"call_{number}"),
+        "id": str(call.get("id") or f"call_{position}_{number}"),
         "type": "function",
         "function": {
             "name": str(function.get("name", "")),
@@ -107,6 +108,32 @@ def _parse(raw: Mapping[str, Any]) -> guard.Call | None:
     return guard.Call(raw["id"], function["name"], arguments) if isinstance(arguments, dict) else None
 
 
+def _answer_left_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Gives a "not made" reply to each call the teammate moved on from, so the model never gets a call with no reply.
+
+    A Stop or a lost connection can leave a call unanswered in the browser's history. The calls of the last assistant
+    message that no user message follows are left alone: they are the ones still waiting (Z14).
+    """
+    last_user = max((i for i, message in enumerate(messages) if message["role"] == "user"), default=-1)
+    repaired: list[dict[str, Any]] = []
+    for index, message in enumerate(messages):
+        repaired.append(message)
+        calls = message.get("tool_calls") if message["role"] == "assistant" else None
+        if not calls or index > last_user:
+            continue
+        following = []
+        for later in messages[index + 1 :]:
+            if later["role"] != "tool":
+                break
+            following.append(later.get("tool_call_id"))
+        repaired += [
+            {"role": "tool", "tool_call_id": call["id"], "content": NOT_MADE}
+            for call in calls
+            if call["id"] not in following
+        ]
+    return repaired
+
+
 class Loop:
     def __init__(
         self,
@@ -122,7 +149,7 @@ class Loop:
         self._model_name = model_name
         self._calls = calls
         self._today = today
-        self._messages: list[dict[str, Any]] = [dict(message) for message in messages]
+        self._messages = _answer_left_calls([dict(message) for message in messages])
         self._new: list[dict[str, Any]] = []
         self._approval = approval
         self._halted = False
@@ -153,7 +180,9 @@ class Loop:
 
     async def _ask_model(self) -> AsyncIterator[Event]:
         system = {"role": "system", "content": prompt.instructions(self._today)}
-        message = _clean(await self._model.complete([system, *self._messages], tools.definitions()))
+        message = _clean(
+            await self._model.complete([system, *self._messages], tools.definitions()), len(self._messages)
+        )
         self._add(message)
         if "tool_calls" not in message:
             self._halted = True
@@ -181,11 +210,14 @@ class Loop:
             async for event in self._stop_at_limit(call, later, decision.words):
                 yield event
         elif isinstance(decision, guard.Cancelled):
+            self._approval = None
             self._reply(call.id, CANCELLED)
         elif isinstance(decision, guard.Ask):
             async for event in self._ask_teammate(call, decision.tool):
                 yield event
         else:
+            if decision.tool.changes:
+                self._approval = None  # One approval is for one call, whatever id a later call carries (Z16).
             async for event in self._run(call, decision.tool):
                 yield event
 
@@ -251,10 +283,7 @@ class Loop:
         last = next((index for index in range(len(self._messages) - 1, -1, -1) if self._is_asking(index)), None)
         if last is None:
             return []
-        after = self._messages[last + 1 :]
-        if any(message["role"] == "user" for message in after):
-            return []  # The teammate moved on with a new question, so those calls are no longer waiting.
-        answered = {message.get("tool_call_id") for message in after if message["role"] == "tool"}
+        answered = {message.get("tool_call_id") for message in self._messages[last + 1 :] if message["role"] == "tool"}
         return [call for call in self._messages[last]["tool_calls"] if call["id"] not in answered]
 
     def _is_asking(self, index: int) -> bool:

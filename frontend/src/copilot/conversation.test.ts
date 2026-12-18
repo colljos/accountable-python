@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signOut } from "../lib/session";
 import { startSignedIn } from "../test-utils";
 import { MOVE, DONE, liveReply, mockCopilot, reply } from "./test-copilot";
+import type { CopilotEvent } from "./queries";
 import { answer, clear, close, send, stop, toggle, tryAgain } from "./conversation";
 import { useCopilot } from "./conversation";
 import { renderHook } from "@testing-library/react";
@@ -133,6 +134,22 @@ describe("the conversation", () => {
     expect(sent[1].messages).toEqual(sent[0].messages);
     expect(now().warning).toBeNull();
     expect(now().items.map((item) => item.kind)).toEqual(["user", "reply"]);
+  });
+
+  it("keeps what was done before a warning, so Try again doesn't ask for a change that already ran (Z27)", async () => {
+    const done: CopilotEvent = {
+      kind: "done",
+      messages: [{ role: "tool", tool_call_id: "call_1_1", content: "Done." }],
+    };
+    const warning: CopilotEvent = {
+      kind: "warning",
+      problem: "unreachable",
+      text: "Couldn't reach OpenRouter. Try again.",
+    };
+    const { sent } = mockCopilot({ chats: [reply(done, warning), reply({ kind: "text", text: "Done." }, DONE)] });
+    await send("Move it", vi.fn());
+    await tryAgain(vi.fn());
+    expect(sent[1].messages.map((message) => message.role)).toEqual(["user", "tool"]);
   });
 
   it("is cleared by New conversation, and a waiting card is dropped with no call made", async () => {

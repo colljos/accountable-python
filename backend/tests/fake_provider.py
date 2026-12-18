@@ -70,7 +70,7 @@ class FakeProvider:
         if reply.get("calls"):
             message["tool_calls"] = [
                 {
-                    "id": f"call_{number}_{index}",
+                    "id": call.get("id", f"call_{number}_{index}"),
                     "type": "function",
                     "function": {"name": call["name"], "arguments": json.dumps(call["arguments"])},
                 }

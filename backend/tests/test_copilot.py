@@ -200,6 +200,31 @@ class TestChanges:
         assert not of_kind(reply, "proposal")
         assert of_kind(reply, "text")
 
+    def test_a_call_left_unanswered_gets_a_not_made_reply_before_the_model_sees_the_conversation(
+        self, api, provider, pipeline
+    ):
+        provider.play("move_deal", deal_id=pipeline.deals[0], stage="negotiation")
+        asked = chat(api, [user("Move it")])
+        messages = [user("Move it"), *of_kind(asked, "done")[0]["messages"], user("Never mind")]
+        provider.play("markup")
+        chat(api, messages)
+        sent = provider.requests[-1]["messages"]
+        roles = [message["role"] for message in sent]
+        assert roles == ["system", "user", "assistant", "tool", "user"]
+        assert sent[3]["tool_call_id"] == sent[2]["tool_calls"][0]["id"]
+
+    def test_an_approval_is_for_one_call_even_if_the_model_repeats_its_id(self, api, provider, pipeline, deal_row):
+        deal = pipeline.deals[0]
+        provider.play("move_deal_twice_with_one_id", deal_id=deal)
+        asked = chat(api, [user("Move it")])
+        [proposal] = of_kind(asked, "proposal")
+        messages = [user("Move it"), *of_kind(asked, "done")[0]["messages"]]
+        reply = chat(api, messages, {"call_id": "same", "approved": True, "call": proposal["call"]})
+        assert len(of_kind(reply, "step")) == 1
+        [second] = of_kind(reply, "proposal")
+        assert second["call"]["arguments"]["body"] == {"stage": "lost"}
+        assert deal_stage(deal_row, deal) == "negotiation"
+
     def test_an_approval_without_the_call_it_answers_is_not_accepted(self, api):
         reply = api.post(
             "/api/copilot/chat",
